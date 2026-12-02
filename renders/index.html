@@ -1,0 +1,328 @@
+<title>Lumora Core, End to End</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a dark photo-studio stage. One wide 3D canvas with a six-step rail under it; the caption is the spec note for the current step.
+   Deliberately single-theme (studio dark) so the UV visualization reads the same for every viewer. */
+:root{
+  --ink:#141A2B; --stage:#0F1424; --panel:#1A2136; --line:#2B3350; --fg:#E8E9F2; --muted:#9BA2BD;
+  --violet:#8F72FF; --violet-deep:#6A3DF0; --amber:#F2B04A;
+  --display:"Archivo","Helvetica Neue",Arial,sans-serif; --body:"IBM Plex Sans","Helvetica Neue",Arial,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ink);color:var(--fg);font:15px/1.55 var(--body)}
+.wrap{max-width:1180px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px}
+header{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(26px,4vw,38px);letter-spacing:-.02em;margin:0;line-height:1.05;text-wrap:balance}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--violet)}
+.meta{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.stage{position:relative;background:var(--stage);border:1px solid var(--line);border-radius:6px;overflow:hidden;aspect-ratio:16/9;max-height:72vh;width:100%}
+.stage canvas{display:block;width:100%;height:100%}
+.labels{position:absolute;inset:0;pointer-events:none}
+.lbl{position:absolute;transform:translate(10px,-50%);font-family:var(--mono);font-size:11.5px;color:var(--fg);white-space:nowrap;padding:2px 6px;background:rgba(15,20,36,.82);border-left:2px solid var(--violet)}
+.lbl.left{transform:translate(calc(-100% - 10px),-50%);border-left:0;border-right:2px solid var(--violet)}
+.lbl.warn{border-left-color:var(--amber);color:var(--amber)}
+.fallback{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-family:var(--mono);font-size:13px;padding:24px;text-align:center}
+.hud{position:absolute;left:12px;top:12px;font-family:var(--mono);font-size:12px;color:var(--muted);background:rgba(15,20,36,.7);padding:4px 8px;border-radius:3px}
+.hud b{color:var(--violet);font-weight:500}
+.rail{display:grid;grid-template-columns:auto repeat(6,minmax(0,1fr));gap:6px;align-items:stretch}
+.rail button{font:500 13px/1.25 var(--body);color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:8px 10px;text-align:left;cursor:pointer;min-width:0;position:relative;overflow:hidden}
+.rail button .n{display:block;font-family:var(--mono);font-size:11px;color:var(--muted)}
+.rail button[aria-current="step"]{border-color:var(--violet);background:#231B4A}
+.rail button .bar{position:absolute;left:0;bottom:0;height:3px;background:var(--violet);width:0}
+.rail button:focus-visible{outline:2px solid var(--violet);outline-offset:2px}
+#play{font-family:var(--mono);width:84px;text-align:center}
+@media (max-width:760px){.rail{grid-template-columns:repeat(3,minmax(0,1fr))}#play{grid-column:1/-1;width:auto}}
+.caption{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:24px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px 18px}
+@media (max-width:760px){.caption{grid-template-columns:1fr}}
+.caption h2{font-family:var(--display);font-weight:600;font-size:19px;margin:0 0 6px}
+.caption p{margin:0;max-width:68ch}
+.facts{font-family:var(--mono);font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4px;margin:0;padding:0;list-style:none}
+.facts li b{color:var(--fg);font-weight:500}
+.note{font-size:12.5px;color:var(--muted);max-width:90ch}
+.note b{color:var(--amber);font-weight:500}
+@media (prefers-reduced-motion:reduce){.rail button .bar{display:none}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">Concept render · open-source hardware</div>
+      <h1>Lumora Core, end to end</h1>
+    </div>
+    <div class="meta">Geometry: cad/src/generate_stl.py · units mm · drag to orbit, scroll to zoom</div>
+  </header>
+
+  <div class="stage" id="stage">
+    <div class="fallback" id="fallback">Loading the 3D scene…</div>
+    <div class="labels" id="labels"></div>
+    <div class="hud" id="hud"></div>
+  </div>
+
+  <div class="rail" id="rail" role="group" aria-label="Steps">
+    <button id="play" type="button" aria-label="Pause">❚❚ Pause</button>
+  </div>
+
+  <div class="caption" aria-live="polite">
+    <div><h2 id="cap-title"></h2><p id="cap-text"></p></div>
+    <ul class="facts" id="cap-facts"></ul>
+  </div>
+
+  <p class="note">The violet light is a visualization of where UV-C is aimed, not measured output. Nothing here has been built or tested yet. The bottle is a generic 63-400 wide-mouth bottle drawn for scale, not any brand's product. <b>Amber</b> marks the open design issue the RFQ asks suppliers to solve: a closed steel shell blocks Qi charging and Bluetooth, so the Core needs a non-metal face.</p>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+const STEPS = [
+  {k:"charge", title:"1 · Charge on any Qi pad", text:"The Core has no port. It sits in the optional dock's 1.6 mm recess, or on any Qi pad, and charges through its face. The coil and antenna need a non-metal window in the shell. That's the first DFM question in the RFQ.",
+   facts:["Core Ø44 × 16 mm","Cell ~400 mAh Li-ion + PCM","Qi BPP receiver + ferrite","Dock Ø80 × 8 mm, USB-C"]},
+  {k:"click", title:"2 · Click into the lid collar", text:"The Core drops into the 63-400 collar's Ø44.6 pocket and sits 1 mm proud for an easy grip. A 6 × 2 mm magnet in the pocket floor tells the hall sensor the lid is closed.",
+   facts:["Collar Ø72, H 33.4 mm","63-400 thread, 6 TPI","Pocket Ø44.6 × 15 mm","Interlock: hall + magnet"]},
+  {k:"lid", title:"3 · Lid-mode cycle", text:"The bottom LEDs fire through the Ø24 aperture only when the magnet is present and the IMU says that face points into the bottle. The UV-C photodiode measures the cycle so the app can show the cycle was verified.",
+   facts:["2 × 275 nm LEDs per face","JGS1 quartz windows","Best at threads, neck, mouth","Weakest at the bottom"]},
+  {k:"drop", title:"4 · Drop into the cage", text:"Out of the lid and into the weighted cage. The Ø30 × 4 mm stainless insert keeps the Core face-up as it sinks to the bottom of any wide-mouth bottle.",
+   facts:["Cage Ø52 × 21.8 mm","6 ribs + snap lip","Steel weight Ø30 × 4 mm","Needs a mouth > Ø52"]},
+  {k:"water", title:"5 · Water-mode cycle", text:"Water sensing arms the LEDs, and the IMU picks the face pointing into the water. Out of water and out of a collar, the LEDs stay off.",
+   facts:["Treats the water itself","Doesn't reach the threads","Fail-safe interlock + watchdog","Case ≤ 45 °C"]},
+  {k:"inside", title:"6 · Inside the Core", text:"Exploded view: 316 shell halves, two JGS1 windows, two LED boards (2 × 275 nm 3535 each), the main board (nRF52, LED driver, sensors), the cell, and the Qi coil with ferrite. The amber ring is the non-metal face suppliers are asked to propose.",
+   facts:["IP68 target, 100% leak test","100% UV calibration","Burn-in + 4 h sample","See production/engineering-spec.md"]},
+];
+const DUR = 6.5; // seconds per step
+const stage = document.getElementById("stage"), fb = document.getElementById("fallback");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// ---- UI rail
+const rail = document.getElementById("rail"), playBtn = document.getElementById("play");
+const btns = STEPS.map((s,i)=>{ const b=document.createElement("button"); b.type="button"; b.id="step-"+s.k;
+  b.innerHTML='<span class="n">0'+(i+1)+'</span>'+s.title.replace(/^\d · /,"")+'<span class="bar"></span>';
+  b.addEventListener("click",()=>{ go(i); }); rail.appendChild(b); return b; });
+
+if (!window.THREE || !THREE.OrbitControls){ fb.textContent="The 3D library didn't load. Check your connection and reload."; return; }
+let renderer; try{ renderer = new THREE.WebGLRenderer({antialias:true}); }catch(e){ fb.textContent="This browser can't show WebGL, so the 3D scene can't load."; return; }
+renderer.setPixelRatio(Math.min(2, devicePixelRatio||1));
+renderer.setClearColor(0x0F1424, 1);
+renderer.outputEncoding = THREE.sRGBEncoding;
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x0F1424, 700, 1400);
+const camera = new THREE.PerspectiveCamera(30, 16/9, 1, 4000);
+camera.up.set(0,0,1);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.08; controls.maxPolarAngle = Math.PI*0.495; controls.minDistance = 60; controls.maxDistance = 1200;
+
+scene.add(new THREE.HemisphereLight(0xdfe4ff, 0x0b0e18, 0.55));
+const key = new THREE.DirectionalLight(0xffffff, 0.95); key.position.set(-200,-300,500); scene.add(key);
+const rim = new THREE.DirectionalLight(0xb6a4ff, 0.55); rim.position.set(300,400,200); scene.add(rim);
+
+const M = {
+  steel: new THREE.MeshStandardMaterial({color:0xc9cfdb, metalness:0.9, roughness:0.28}),
+  collar: new THREE.MeshStandardMaterial({color:0x2a3150, metalness:0.05, roughness:0.55}),
+  cage: new THREE.MeshStandardMaterial({color:0xe6e9f2, metalness:0.0, roughness:0.6}),
+  dock: new THREE.MeshStandardMaterial({color:0xeef0f6, metalness:0.0, roughness:0.75}),
+  glass: new THREE.MeshPhysicalMaterial({color:0xcfd8ee, metalness:0, roughness:0.08, transparent:true, opacity:0.16, side:THREE.DoubleSide, depthWrite:false}),
+  water: new THREE.MeshStandardMaterial({color:0x6f8fd8, transparent:true, opacity:0.18, roughness:0.2, depthWrite:false, side:THREE.DoubleSide}),
+  floor: new THREE.MeshStandardMaterial({color:0x070a14, roughness:1, metalness:0}),
+  beam: new THREE.MeshBasicMaterial({color:0x8f72ff, transparent:true, opacity:0, depthWrite:false, side:THREE.DoubleSide, blending:THREE.AdditiveBlending}),
+  win: new THREE.MeshBasicMaterial({color:0xa58cff}),
+  quartz: new THREE.MeshPhysicalMaterial({color:0xb9a8ff, roughness:0.05, transparent:true, opacity:0.55}),
+  pcb: new THREE.MeshStandardMaterial({color:0x1f5a3c, roughness:0.6}),
+  chip: new THREE.MeshStandardMaterial({color:0x111318, roughness:0.4}),
+  led: new THREE.MeshStandardMaterial({color:0xffffff, emissive:0x7a5cff, emissiveIntensity:0.9}),
+  cell: new THREE.MeshStandardMaterial({color:0x5a6687, metalness:0.4, roughness:0.4}),
+  copper: new THREE.MeshStandardMaterial({color:0xc0743a, metalness:0.8, roughness:0.35}),
+  ferrite: new THREE.MeshStandardMaterial({color:0x222222, roughness:0.8}),
+  amber: new THREE.MeshStandardMaterial({color:0xf2b04a, emissive:0x6b4300, transparent:true, opacity:0.85, roughness:0.3}),
+  qi: new THREE.MeshBasicMaterial({color:0x8f72ff, transparent:true, opacity:0, depthWrite:false}),
+  flash: new THREE.MeshBasicMaterial({color:0xb9a8ff, transparent:true, opacity:0, depthWrite:false, side:THREE.DoubleSide}),
+};
+
+// ---- helpers
+const V = (x,y,z)=>new THREE.Vector3(x,y,z);
+const ease = t => t<.5 ? 2*t*t : 1-Math.pow(-2*t+2,2)/2;
+const clamp01 = t => Math.max(0,Math.min(1,t));
+const seg = (t,a,b) => clamp01((t-a)/(b-a));
+function arc(a,b,t,h){ const p=a.clone().lerp(b,t); p.z += Math.sin(Math.PI*t)*h; return p; }
+function zLathe(pts, segs){ const g=new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p[0],p[1])), segs||96); g.rotateX(Math.PI/2); return g; }
+function zCyl(r,h,segs){ const g=new THREE.CylinderGeometry(r,r,h,segs||64); g.rotateX(Math.PI/2); return g; }
+function mesh(g,m){ return new THREE.Mesh(g,m); }
+
+// ---- static set
+const floor = mesh(new THREE.CircleGeometry(900, 96), M.floor); floor.position.z = -0.2; scene.add(floor);
+const grid = new THREE.GridHelper(1400, 56, 0x262e4a, 0x1d2440); grid.rotateX(Math.PI/2); grid.position.z = 0; scene.add(grid);
+
+// generic 63-400 wide-mouth bottle, ~1 L, z-up
+function bottle(){
+  const g = new THREE.Group();
+  const prof = [[0.01,0],[42,0],[44,4],[44,150],[42,165],[34,178],[31.5,184],[31.5,200],[29.5,200]];
+  g.add(mesh(zLathe(prof), M.glass));
+  const water = mesh(zCyl(42.5,116), M.water); water.position.z = 4+58; g.add(water);
+  const surf = mesh(new THREE.CircleGeometry(42.5,64), M.water); surf.position.z = 120; g.add(surf);
+  return g;
+}
+const DOCK = V(-170,0,0), BA = V(0,0,0), BB = V(170,0,0), TABLE = V(275,0,0), EXP = V(470,0,60);
+const bottleA = bottle(); bottleA.position.copy(BA); scene.add(bottleA);
+const bottleB = bottle(); bottleB.position.copy(BB); scene.add(bottleB);
+
+// beams (cones), apex at the Core window
+function cone(r,h){ const g=new THREE.ConeGeometry(r,h,64,1,true); return g; }
+const beamDown = mesh((()=>{const g=cone(40,190); g.rotateX(Math.PI/2); g.translate(0,0,-95); return g;})(), M.beam); scene.add(beamDown);
+const beamUp = mesh((()=>{const g=cone(41,96); g.rotateX(-Math.PI/2); g.translate(0,0,48); return g;})(), M.beam.clone()); scene.add(beamUp);
+const qiRing = mesh(new THREE.RingGeometry(14,19,64), M.qi); scene.add(qiRing);
+const flashRing = mesh(new THREE.RingGeometry(36,40,64), M.flash); scene.add(flashRing);
+const ripple = mesh(new THREE.RingGeometry(1,2.2,64), M.flash.clone()); scene.add(ripple);
+
+// ---- exploded Core (procedural, sized from the spec)
+const exploded = new THREE.Group(); exploded.position.copy(EXP); scene.add(exploded);
+const parts = [];
+function part(name, obj, zAsm, warn){ obj.userData={zAsm, name, warn}; obj.position.z = zAsm; exploded.add(obj); parts.push(obj); return obj; }
+const cup = [[11,0],[19,0],[22,3],[22,8],[21,8],[21,3.4],[18.6,1],[11,1]];
+part("316 shell, bottom half", mesh(zLathe(cup), M.steel), 0);
+const top = mesh(zLathe(cup), M.steel); top.rotation.x = Math.PI; part("316 shell, top half", top, 16);
+part("JGS1 quartz window", mesh(zCyl(10.6,1), M.quartz), 0.6);
+function ledBoard(){ const g=new THREE.Group(); g.add(mesh(zCyl(10,1),M.pcb)); [[-4,0],[4,0]].forEach(([x,y])=>{const l=mesh(new THREE.BoxGeometry(3.5,3.5,1),M.led); l.position.set(x,y,0.9); g.add(l);}); return g; }
+const lb = ledBoard(); lb.rotation.x = Math.PI; part("LED board: 2 × 275 nm 3535", lb, 2.2);
+part("Ferrite sheet", mesh(zCyl(17,0.6), M.ferrite), 3.4);
+part("Qi receiver coil", mesh(new THREE.TorusGeometry(14,1.3,12,64), M.copper), 4.3);
+part("Li-ion cell ~400 mAh", mesh(zCyl(18,4.2), M.cell), 7.2);
+const main = new THREE.Group(); main.add(mesh(zCyl(19,1.2),M.pcb));
+[[-6,4,6,6,1],[7,-3,5,4,1],[0,-10,3,3,0.8],[9,8,3,2,0.8]].forEach(([x,y,w,d,h])=>{const c=mesh(new THREE.BoxGeometry(w,d,h),M.chip); c.position.set(x,y,0.9); main.add(c);});
+part("Main board: nRF52, driver, hall, IMU, UV photodiode", main, 10.4);
+part("LED board: 2 × 275 nm 3535", ledBoard(), 13.2);
+part("JGS1 quartz window", mesh(zCyl(10.6,1), M.quartz), 15.0);
+part("Non-metal face for Qi + BLE (open issue)", mesh(zLathe([[12.5,0],[20.5,0],[20.5,1.2],[12.5,1.2]]), M.amber), 16.4, true);
+const EXPAND = 9; // mm between parts when fully exploded
+parts.sort((a,b)=>a.userData.zAsm-b.userData.zAsm); // stack order = assembled height
+
+// ---- loaded CAD meshes
+let core, collar, cage, dock;
+const cageGroup = new THREE.Group(); scene.add(cageGroup);
+function loadMesh(name){
+  const tries = ["models/"+name, "../site/models/"+name];
+  const attempt = i => fetch(tries[i]).then(r=>{ if(!r.ok) throw 0; return r.json(); }).catch(e=>{ if(i+1<tries.length) return attempt(i+1); throw e; });
+  return attempt(0).then(j=>{ const g=new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(j.positions,3)); g.computeVertexNormals(); return g; });
+}
+Promise.all(["lumora-core.json","lumora-collar-63-400.json","lumora-drop-cage.json","lumora-charging-pad.json"].map(loadMesh)).then(([gc,gl,gk,gp])=>{
+  core = new THREE.Group(); core.add(mesh(gc, M.steel));
+  const w1 = mesh(new THREE.CircleGeometry(10.6,48), M.win); w1.position.z = 16.05; core.add(w1);
+  const w2 = mesh(new THREE.CircleGeometry(10.6,48), M.win); w2.rotation.x = Math.PI; w2.position.z = -0.05; core.add(w2);
+  scene.add(core);
+  collar = mesh(gl, M.collar); collar.position.set(BA.x,BA.y,184); scene.add(collar);
+  cage = mesh(gk, M.cage); cageGroup.add(cage);
+  dock = mesh(gp, M.dock); dock.position.copy(DOCK); scene.add(dock);
+  fb.remove(); stage.prepend(renderer.domElement); size(); start();
+}).catch(()=>{ fb.textContent="The model files didn't load. Open this page from the repo's renders/ folder or the published artifact."; });
+
+// ---- poses
+const P = {
+  dock: DOCK.clone().add(V(0,0,6.5)),
+  aboveCollar: V(BA.x,0,250), lid: V(BA.x,0,202.4),
+  cageSeat: 3.05, table: TABLE.clone(), aboveB: V(BB.x,0,262), bottomB: V(BB.x,0,4),
+};
+function pose(step, t){
+  // returns core position, cage position, beams and effects
+  const o = {core:P.dock.clone(), cage:P.table.clone(), down:0, up:0, qi:0, flash:0, ripple:null, explode:0};
+  if (step===0){ o.qi = 0.25+0.25*Math.sin(t*Math.PI*6); }
+  else if (step===1){
+    const a = ease(seg(t,0,0.72)), b = ease(seg(t,0.72,0.95));
+    o.core = t<0.72 ? arc(P.dock, P.aboveCollar, a, 90) : P.aboveCollar.clone().lerp(P.lid, b);
+    o.flash = t>0.93 ? Math.max(0, 1-(t-0.93)/0.07)*0.9 : 0;
+  }
+  else if (step===2){ o.core = P.lid.clone(); const s=seg(t,0.08,0.92); o.down = s>0&&s<1 ? (0.16+0.06*Math.sin(t*Math.PI*10))*Math.min(1,s*8,(1-s)*8) : 0; }
+  else if (step>=3){
+    const seat = c => c.clone().add(V(0,0,P.cageSeat));
+    if (step===3){
+      if (t<0.38){ o.core = arc(P.lid, seat(P.table), ease(seg(t,0,0.38)), 110); }
+      else if (t<0.68){ o.cage = arc(P.table, P.aboveB, ease(seg(t,0.4,0.68)), 60); o.core = seat(o.cage); }
+      else { const s = seg(t,0.68,1), e = 1-Math.pow(1-s,3); o.cage = P.aboveB.clone().lerp(P.bottomB, e); o.cage.x += Math.sin(s*Math.PI*3)*(1-s)*4; o.core = seat(o.cage);
+        if (o.cage.z < 122 && s<0.9) o.ripple = seg(s, 0.25, 0.9); }
+    } else { o.cage = P.bottomB.clone(); o.core = seat(o.cage); }
+    if (step===4){ const s=seg(t,0.08,0.92); o.up = s>0&&s<1 ? (0.18+0.06*Math.sin(t*Math.PI*10))*Math.min(1,s*8,(1-s)*8) : 0; }
+    if (step===5){ o.explode = ease(seg(t,0.1,0.55)); }
+  }
+  return o;
+}
+
+// ---- camera shots (position, target)
+const SHOTS = [
+  [V(-250,-190,120), V(-170,0,12)],
+  [V(-80,-470,330), V(-70,0,150)],
+  [V(120,-330,280), V(0,0,130)],
+  [V(260,-560,330), V(200,0,110)],
+  [V(270,-300,150), V(170,0,70)],
+  [V(520,-210,150), V(470,0,60)],
+];
+let tween = null;
+function shot(i, instant){
+  const [p,tg] = SHOTS[i];
+  if (instant || reduce){ camera.position.copy(p); controls.target.copy(tg); tween=null; return; }
+  tween = {p0:camera.position.clone(), t0:controls.target.clone(), p1:p, t1:tg, start:performance.now(), dur:1400};
+}
+controls.addEventListener("start", ()=>{ tween = null; });
+
+// ---- state + loop
+let step = 0, t = 0, playing = !reduce, last = performance.now();
+const hud = document.getElementById("hud"), labels = document.getElementById("labels");
+function caption(i){
+  const s = STEPS[i];
+  document.getElementById("cap-title").textContent = s.title;
+  document.getElementById("cap-text").textContent = s.text;
+  document.getElementById("cap-facts").innerHTML = s.facts.map(f=>"<li><b>›</b> "+f+"</li>").join("");
+  btns.forEach((b,j)=>{ b.setAttribute("aria-current", j===i ? "step" : "false"); b.querySelector(".bar").style.width = j<i ? "100%" : "0"; });
+}
+function go(i){ step = (i+STEPS.length)%STEPS.length; t = reduce ? 1 : 0; caption(step); shot(step); }
+function setPlaying(p){ playing = p; playBtn.textContent = p ? "❚❚ Pause" : "▶ Play"; playBtn.setAttribute("aria-label", p?"Pause":"Play"); }
+playBtn.addEventListener("click", ()=> setPlaying(!playing));
+document.addEventListener("keydown", e=>{ if(e.key==="ArrowRight") go(step+1); else if(e.key==="ArrowLeft") go(step-1); else if(e.key===" " && e.target===document.body){ e.preventDefault(); setPlaying(!playing);} });
+setPlaying(playing);
+
+function size(){ const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w/h; camera.updateProjectionMatrix(); }
+new ResizeObserver(()=>{ if (renderer.domElement.isConnected) size(); }).observe(stage);
+
+const labelEls = parts.map(p=>{ const d=document.createElement("div"); d.className="lbl"+(p.userData.warn?" warn":"")+(parts.indexOf(p)%2?" left":""); d.textContent=p.userData.name; labels.appendChild(d); return d; });
+const tmp = new THREE.Vector3();
+
+function apply(o){
+  core.position.copy(o.core);
+  cageGroup.position.copy(o.cage);
+  beamDown.position.copy(o.core); M.beam.opacity = o.down;
+  beamUp.position.copy(o.core).add(V(0,0,16)); beamUp.material.opacity = o.up;
+  qiRing.position.copy(DOCK).add(V(0,0,8.2)); M.qi.opacity = o.qi;
+  flashRing.position.set(BA.x,BA.y,217.6); M.flash.opacity = o.flash;
+  if (o.ripple!==null){ const r=o.ripple; ripple.visible=true; ripple.position.set(BB.x,0,120.3); ripple.scale.setScalar(4+r*16); ripple.material.opacity=(1-r)*0.7; } else ripple.visible=false;
+  exploded.visible = step===5;
+  parts.forEach((p,i)=>{ const z=p.userData.zAsm, zt=(i-(parts.length-1)/2)*EXPAND; p.position.z = z + (zt-z)*o.explode; });
+  hud.innerHTML = "<b>"+String(step+1).padStart(2,"0")+"</b> / 06 · "+STEPS[step].k;
+}
+function updateLabels(show){
+  const w = stage.clientWidth, h = stage.clientHeight;
+  parts.forEach((p,i)=>{
+    const el = labelEls[i];
+    if (!show){ el.style.display="none"; return; }
+    tmp.set(i%2?-21.5:21.5,0,0); p.localToWorld(tmp); tmp.project(camera);
+    if (tmp.z>1){ el.style.display="none"; return; }
+    el.style.display="block"; el.style.left = ((tmp.x+1)/2*w)+"px"; el.style.top = ((1-tmp.y)/2*h)+"px";
+  });
+}
+function start(){
+  // #step=N (1-6) and optional &t=0..1 open a single still, paused: handy for sharing one shot.
+  const h = new URLSearchParams(location.hash.slice(1)); const hs = parseInt(h.get("step"),10);
+  if (hs>=1 && hs<=STEPS.length){ step = hs-1; t = h.has("t") ? clamp01(parseFloat(h.get("t"))) : 0.5; setPlaying(false); }
+  else if (reduce){ t = 1; }
+  caption(step); shot(step, true);
+  (function loop(now){
+    const dt = Math.min(0.05,(now-last)/1000); last = now;
+    if (playing){ t += dt/DUR; if (t>=1){ t=0; step=(step+1)%STEPS.length; caption(step); shot(step); } }
+    btns[step].querySelector(".bar").style.width = (t*100)+"%";
+    if (tween){ const k = ease(clamp01((now-tween.start)/tween.dur)); camera.position.lerpVectors(tween.p0,tween.p1,k); controls.target.lerpVectors(tween.t0,tween.t1,k); if(k>=1) tween=null; }
+    const o = pose(step, t); apply(o);
+    controls.update(); renderer.render(scene, camera);
+    updateLabels(step===5 && o.explode>0.6);
+    requestAnimationFrame(loop);
+  })(performance.now());
+}
+})();
+</script>

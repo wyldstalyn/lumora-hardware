@@ -5,7 +5,7 @@
 > Every outreach below is a draft for the founder to send.
 
 ## Show facts (checked 2026-12-02)
-- **Dates:** CES 2027 runs **Tuesday–Friday, January 6–9, 2027**, in Las Vegas (LVCC, Venetian Expo and hotel venues).
+- **Dates:** CES 2027 runs **Wednesday–Saturday, January 6–9, 2027**, in Las Vegas (LVCC, Venetian Expo and hotel venues).
 - **Badge: yes, you need one.** CES is trade-only and badges aren't mailed. You pick up your own badge in Las Vegas (hotel and
   Monorail pickup sites open from about Jan 2) with your registration confirmation and a government photo ID.
 - **Cost:** Standard Pass **$349** (the $149 early rate ended Nov 30). Premium $1,750. Paid registrations cancelled in writing by
@@ -46,29 +46,33 @@ Texas Instruments (N115–N117), PKCELL (31360), Murata (4300).
 
 **Now → mid-December**
 1. ✅ The founder is **registered and attending** (Standard pass, Industry Attendee). Pick up the badge in person from Jan 2 with photo ID.
-2. Book a hotel through onPeak or off-Strip, if not done yet. *User action.*
+2. ✅ Hotel booked for Jan 6–9 (details kept in the founder's private trip notes, not in this repo).
 3. Send the priority-A meeting requests from `outreach-drafts.md` (ams OSRAM and Nordic suites need appointments). *User action.*
 4. Email Seoul Viosys, Nichia, Violumas and Crystal IS directly for samples and pricing (they aren't in the directory).
 
 **Before the show (by Jan 2)**
-5. Print 30 copies of the RFQ one-pager (`rfq.html` → PDF) with a QR code to the repo. Business cards.
+5. Load the 3D renders (`renders/index.html`) on a tablet for booth conversations. Print 30 copies of the RFQ one-pager (`rfq.html` → PDF) with a QR code to the repo. Business cards.
 6. Bring looks-like parts: SLA prints of the Core, 63-400 collar and cage from `/cad/stl`, plus a Nalgene to show fit. **Don't
    power-demo UV-C on the floor.** There's no IEC 62471 result yet.
 7. Load the top 10 into the CES app planner and group them by venue to save walking.
 
 **At the show (Jan 6–9)**
-8. Day 1 (Tue): LVCC labs (Intertek, UL, SGS) and TI. Day 2: component makers (Stanley Electric, TDK, Murata, Grepow, batteries).
-   Day 3: Venetian Expo (Nordic 52039, Xinbao, Huayu, Toptech, Korea and Taiwan pavilions). Day 4: ams OSRAM / Goertek meeting rooms if booked, then follow-ups.
+8. Wed Jan 6: arrival day. Pick up badges, then LVCC labs (Intertek, UL, SGS) and TI in the afternoon.
+   Thu Jan 7: component makers (Stanley Electric, TDK, Murata, Grepow, batteries). Fri Jan 8: Venetian Expo (Nordic 52039, Xinbao, Huayu,
+   Toptech, Korea and Taiwan pavilions). Sat Jan 9 (last day, usually shorter hours): ams OSRAM / Goertek meeting rooms if booked, then follow-ups.
    *(The venue grouping is inferred from booth-number ranges. Confirm in the CES app.)*
-9. At each booth: 60-second intro (script in `outreach-drafts.md`), hand over the one-pager, and get a named follow-up contact and an email.
-10. Log every conversation in a copy of `ces-2027-targets.csv` (who, ask, next step, date).
+9. **Two-person team.** The founder pitches the product. A colleague with supply-chain and ERP experience runs the supplier side:
+   MOQs, lead times, payment terms, traceability (serial/lot data feeds), EDI/ERP integration, and the quote-comparison scoring. Split up
+   on Thursday and Friday to cover twice the booths, and compare notes each evening.
+10. At each booth: 60-second intro (script in `outreach-drafts.md`), hand over the one-pager, and get a named follow-up contact and an email.
+11. Log every conversation in a copy of `ces-2027-targets.csv` (who, ask, next step, date).
 
 **After the show (by Jan 23)**
-11. Send the full RFQ package to every interested supplier. Ask for quotes by Feb 20.
-12. Score the quotes in `quote-comparison.csv`. Publish anonymized ranges in the open sim. Keep supplier prices private.
+12. Send the full RFQ package to every interested supplier. Ask for quotes by Feb 20.
+13. Score the quotes in `quote-comparison.csv`. Publish anonymized ranges in the open sim. Keep supplier prices private.
 
 ## Needs the user (not done here)
-- Registration is done (Standard pass). Still to do: hotel, and badge pickup in Las Vegas with photo ID.
+- Registration and hotel are done. Still to do: badge pickup in Las Vegas with photo ID, and the colleague's own badge and room.
 - Approve and **send** each meeting request. Fill in your name, email and phone.
 - Request meetings and save the top 10 in the **CES app / My Show Planner**, signed in with the email you registered with.
 - Decide which bottle brands to approach later, and when.

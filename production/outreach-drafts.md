@@ -41,7 +41,7 @@ LEDs, BLE, Li-ion, Qi charging) that fits reusable water bottles.
 We're at the concept stage and **haven't raised money**. We plan to fund production with a crowdfunded preorder ($79 regular, $59 for the
 first 2,000 founders), so we want real certification costs before we set the campaign goal.
 
-Could we have 15 minutes at your CES booth (14116) on Jan 6 or 7? We'd like a budget and timeline for IEC 62471, IEC 62368-1, FCC
+Could we have 15 minutes at your CES booth (14116) on Wednesday Jan 6 (afternoon) or Thursday Jan 7? We'd like a budget and timeline for IEC 62471, IEC 62368-1, FCC
 Part 15 (pre-certified BLE module), IP68 and a UN38.3 document review.
 
 Spec and RFQ (public): https://github.com/wyldstalyn/lumora-hardware
