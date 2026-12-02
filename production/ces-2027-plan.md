@@ -44,9 +44,9 @@ Texas Instruments (N115–N117), PKCELL (31360), Murata (4300).
 
 ## Plan
 
-**Now → Dec 9 (refund deadline)**
-1. Founder decides whether to attend and registers (Standard Pass is enough for the exhibit floor). *User action.*
-2. Book a hotel through onPeak or off-Strip. *User action.*
+**Now → mid-December**
+1. ✅ The founder is **registered and attending** (Standard pass, Industry Attendee). Pick up the badge in person from Jan 2 with photo ID.
+2. Book a hotel through onPeak or off-Strip, if not done yet. *User action.*
 3. Send the priority-A meeting requests from `outreach-drafts.md` (ams OSRAM and Nordic suites need appointments). *User action.*
 4. Email Seoul Viosys, Nichia, Violumas and Crystal IS directly for samples and pricing (they aren't in the directory).
 
@@ -68,8 +68,8 @@ Texas Instruments (N115–N117), PKCELL (31360), Murata (4300).
 12. Score the quotes in `quote-comparison.csv`. Publish anonymized ranges in the open sim. Keep supplier prices private.
 
 ## Needs the user (not done here)
-- Decide whether to attend, then **register for CES** ($349 Standard) and book a hotel. Not done: account creation and payment are yours.
+- Registration is done (Standard pass). Still to do: hotel, and badge pickup in Las Vegas with photo ID.
 - Approve and **send** each meeting request. Fill in your name, email and phone.
-- Request meetings through the **CES My Show Planner**, which needs your CES login.
+- Request meetings and save the top 10 in the **CES app / My Show Planner**, signed in with the email you registered with.
 - Decide which bottle brands to approach later, and when.
 - Choose the public product name before printing materials ("Lumora" is a working name; a trademark check is pending).
