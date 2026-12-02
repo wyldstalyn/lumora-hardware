@@ -1,0 +1,1003 @@
+<title>Lumora Factory Simulator</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta charset="utf-8">
+<meta name="description" content="Open-source simulator of the planned Lumora Core production line: stations, yields, bottleneck, WIP and cost per Starter Kit. Every number is an editable estimate.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: ink hero band, then a two-column workspace (sticky assumption panel + line, KPIs, tables). Stacks to one column under 980px. */
+:root{
+  --bg:#EEF1F5; --band:#E3E8F0; --surface:#FBFCFE; --ink:#141A2B; --muted:#4F5A72; --line:#CBD2DE;
+  --uv:#6A3DF0; --uv-ink:#F6F3FF; --halo:#E6DEFF; --steel:#A9B3C4;
+  --ok:#1F8A5B; --warn:#B26B00; --err:#B3261E; --rework:#C98A0B;
+  --hero-bg:#141A2B; --hero-fg:#EEF1F5; --hero-muted:#A9B3C4;
+  --display:"Archivo","Helvetica Neue",Arial,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E1220; --band:#121831; --surface:#182038; --ink:#E9ECF4; --muted:#9EA8BF; --line:#2B3450;
+  --uv:#A48BFF; --uv-ink:#120C2E; --halo:#2A2350; --steel:#5A6680;
+  --ok:#4CC48C; --warn:#F0B44C; --err:#F2B8B5; --rework:#F0B44C;
+  --hero-bg:#080B15; --hero-fg:#E9ECF4; --hero-muted:#9EA8BF; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E1220; --band:#121831; --surface:#182038; --ink:#E9ECF4; --muted:#9EA8BF; --line:#2B3450;
+  --uv:#A48BFF; --uv-ink:#120C2E; --halo:#2A2350; --steel:#5A6680;
+  --ok:#4CC48C; --warn:#F0B44C; --err:#F2B8B5; --rework:#F0B44C;
+  --hero-bg:#080B15; --hero-fg:#E9ECF4; --hero-muted:#9EA8BF; color-scheme:dark}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5;margin:0}
+.wrap{max-width:1360px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+h2{font-size:1.35rem;font-weight:750;font-stretch:110%;letter-spacing:-.01em}
+h3{font-size:1rem;font-weight:700}
+p{margin:0}
+a{color:var(--uv)}
+.mono,.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.eyebrow{font-family:var(--mono);font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+.est{font-family:var(--mono);font-size:.62rem;letter-spacing:.08em;text-transform:uppercase;color:var(--uv);border:1px solid currentColor;border-radius:3px;padding:0 4px;vertical-align:2px;white-space:nowrap}
+:focus-visible{outline:2px solid var(--uv);outline-offset:2px}
+
+/* hero */
+.hero{background:var(--hero-bg);color:var(--hero-fg);margin-top:calc(-1 * env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 2.2rem);padding-bottom:2rem}
+.hero .wrap{display:grid;gap:14px}
+.hero .eyebrow{color:var(--hero-muted)}
+.hero h1{overflow-wrap:anywhere;font-size:clamp(1.7rem,4.4vw,3.2rem);font-weight:800;font-stretch:118%;letter-spacing:-.02em;line-height:1.02}
+.hero h1 em{font-style:normal;color:#A48BFF}
+.hero p{color:var(--hero-muted);max-width:68ch}
+.hero .links{display:flex;flex-wrap:wrap;gap:8px 18px;font-family:var(--mono);font-size:.8rem}
+.hero .links a{color:var(--hero-fg)}
+.banner{display:flex;gap:10px;align-items:flex-start;border:1px solid #3A4360;border-radius:8px;padding:10px 12px;font-size:.88rem;color:var(--hero-fg);max-width:880px}
+.banner b{font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;background:#A48BFF;color:#120C2E;border-radius:3px;padding:2px 6px;white-space:nowrap}
+
+/* workspace */
+.work{display:grid;grid-template-columns:300px minmax(0,1fr);gap:24px;padding-block:24px 48px;align-items:start}
+@media (max-width:980px){.work{grid-template-columns:minmax(0,1fr)}}
+aside.panel{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:14px;max-height:calc(100vh - 24px);overflow:auto}
+@media (max-width:980px){aside.panel{position:static;max-height:none}}
+.ctl{display:grid;gap:4px}
+.ctl label,.ctl .lbl{display:flex;justify-content:space-between;gap:8px;font-size:.84rem;font-weight:500}
+.ctl output,.ctl .val{font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--uv);font-weight:500}
+.ctl small{color:var(--muted);font-size:.74rem;line-height:1.35}
+input[type=range]{width:100%;accent-color:var(--uv)}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{font:inherit;font-size:.8rem;padding:6px 8px;border:0;background:transparent;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--uv);color:var(--uv-ink)}
+.quick{display:flex;gap:6px}
+.quick button,.btn{font:inherit;font-size:.8rem;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;padding:4px 10px;cursor:pointer}
+.quick button:hover,.btn:hover{border-color:var(--uv)}
+.btn.primary{background:var(--uv);color:var(--uv-ink);border-color:var(--uv)}
+.panel hr{border:0;border-top:1px solid var(--line);margin:2px 0}
+.chk{display:flex;gap:8px;align-items:center;font-size:.84rem}
+.numin{width:100%;font:inherit;font-family:var(--mono);font-size:.82rem;padding:4px 6px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink)}
+
+main{display:grid;gap:28px;min-width:0}
+section{display:grid;gap:12px;min-width:0}
+section>*{min-width:0}
+.sec-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.sec-head p{color:var(--muted);font-size:.88rem;max-width:70ch}
+
+/* KPIs */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:12px 14px;display:grid;gap:2px;align-content:start}
+.kpi .k{font-size:.76rem;color:var(--muted);display:flex;justify-content:space-between;gap:6px}
+.kpi .v{font-family:var(--display);font-weight:750;font-stretch:108%;font-size:1.55rem;font-variant-numeric:tabular-nums;line-height:1.15}
+.kpi .s{font-size:.76rem;color:var(--muted)}
+.kpi.alert{border-color:var(--err)}
+.kpi.alert .v{color:var(--err)}
+.pill{display:inline-block;font-family:var(--mono);font-size:.68rem;padding:1px 6px;border-radius:999px;border:1px solid currentColor}
+.pill.ok{color:var(--ok)}.pill.warn{color:var(--warn)}.pill.err{color:var(--err)}
+
+/* line canvas */
+.stage{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.stage-bar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid var(--line)}
+.stage-bar .clock{font-family:var(--mono);font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.stage-bar .clock b{color:var(--ink);font-weight:500}
+.canvas-scroll{overflow-x:auto}
+canvas#line{display:block;width:100%;min-width:760px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;padding:8px 12px;border-top:1px solid var(--line);font-size:.76rem;color:var(--muted)}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+
+/* tables */
+.tbl{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:.82rem}
+th,td{padding:7px 8px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--mono);font-size:.68rem;font-weight:500;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);white-space:nowrap;background:var(--band)}
+td.n,th.n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.grp td{background:var(--band);font-family:var(--mono);font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+tr.bn td:first-child{box-shadow:inset 3px 0 0 var(--err)}
+td input{width:5.2em;font:inherit;font-family:var(--mono);font-size:.8rem;padding:3px 4px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);text-align:right}
+td input.w{width:6.4em}
+td input:disabled{opacity:.55}
+.st-name{font-weight:600;min-width:17em}
+.st-note{font-size:.74rem;color:var(--muted);font-weight:400;margin-top:2px;max-width:46ch}
+.flag{font-family:var(--mono);font-size:.62rem;color:var(--warn);border:1px solid currentColor;border-radius:3px;padding:0 4px;margin-left:4px;letter-spacing:.05em;text-transform:uppercase}
+.ubar{position:relative;height:6px;background:var(--band);border-radius:3px;min-width:60px;margin-top:4px}
+.ubar span{position:absolute;inset:0 auto 0 0;border-radius:3px;background:var(--uv)}
+.ubar span.hot{background:var(--err)}
+tfoot td{font-weight:600}
+
+/* cost */
+.cost-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px}
+@media (max-width:760px){.cost-grid{grid-template-columns:minmax(0,1fr)}}
+.stack{display:flex;height:34px;border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+.stack div{height:100%;min-width:2px}
+.stack-legend{display:grid;gap:4px;font-size:.8rem}
+.stack-legend div{display:flex;justify-content:space-between;gap:8px}
+.stack-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:10px;min-width:0}
+
+/* plan check */
+.checks{display:grid;gap:8px}
+.check{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:10px 12px}
+.check .tag{grid-row:span 2;font-family:var(--mono);font-size:.64rem;text-transform:uppercase;letter-spacing:.08em;padding:2px 6px;border-radius:4px;height:fit-content;border:1px solid currentColor}
+.check .tag.decide{color:var(--uv)}.check .tag.risk{color:var(--err)}.check .tag.data{color:var(--warn)}.check .tag.ok{color:var(--ok)}
+.check p{font-size:.86rem;color:var(--muted)}
+.check h3{font-size:.92rem}
+
+footer{border-top:1px solid var(--line);padding-block:20px 32px;color:var(--muted);font-size:.8rem}
+footer .wrap{display:grid;gap:6px}
+textarea{width:100%;min-height:90px;font-family:var(--mono);font-size:.74rem;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="eyebrow" id="hero-eyebrow">Open source · Production planning model</span>
+    <h1 id="hero-title">Lumora <em>Factory Simulator</em></h1>
+    <p id="hero-lede">The planned production line for the Core and its Starter Kit, station by station. Change the volume, yields, shifts or sealing method and watch the bottleneck, work in progress and cost per kit move.</p>
+    <div class="banner"><b>ESTIMATES</b><span>Nothing is manufactured yet. Every cycle time, yield, rate and price below is a planning estimate from the concept BOM and typical contract-manufacturer figures, not a quote or a measurement. Each one is editable.</span></div>
+    <div class="links"><a href="https://github.com/wyldstalyn/lumora-hardware/tree/main/sim" target="_blank" rel="noopener">Source on GitHub</a><a href="#stations">Station assumptions</a><a href="#cost">Cost per kit</a><a href="#scale">1k → 50k</a><a href="#check">Plan check</a></div>
+  </div>
+</header>
+
+<div class="wrap work">
+  <aside class="panel" aria-label="Scenario controls">
+    <div class="ctl">
+      <span class="lbl">Demand <span class="val" id="o-demand">10,000 kits/mo</span></span>
+      <input type="range" id="demand" min="0" max="1000" step="1" aria-label="Demand, kits per month">
+      <div class="quick"><button type="button" data-d="1000">1k</button><button type="button" data-d="10000">10k</button><button type="button" data-d="50000">50k</button></div>
+    </div>
+    <div class="ctl">
+      <label for="shifts">Shifts per day <output id="o-shifts">1</output></label>
+      <input type="range" id="shifts" min="1" max="3" step="1" value="1">
+      <small>8 h shifts. 2nd and 3rd shifts cost a premium (below).</small>
+    </div>
+    <div class="ctl">
+      <label for="defect">Process maturity <output id="o-defect">×1.0 defects</output></label>
+      <input type="range" id="defect" min="0.25" max="2.5" step="0.05" value="1">
+      <small>Scales every station's defect rate. ×2 is a rough first pilot run; ×0.5 is a tuned line.</small>
+    </div>
+    <div class="ctl">
+      <label for="oee">OEE (availability × performance) <output id="o-oee">80%</output></label>
+      <input type="range" id="oee" min="0.5" max="0.95" step="0.01" value="0.8">
+    </div>
+    <div class="ctl">
+      <span class="lbl">Shell sealing <span class="flag">design decision</span></span>
+      <div class="seg" role="group" aria-label="Shell sealing method">
+        <button type="button" id="seal-laser" aria-pressed="true">Laser weld</button>
+        <button type="button" id="seal-us" aria-pressed="false">Ultrasonic + gasket</button>
+      </div>
+    </div>
+    <div class="ctl">
+      <span class="lbl">Who runs the line</span>
+      <div class="seg" role="group" aria-label="Manufacturing model">
+        <button type="button" id="mode-cm" aria-pressed="true">Contract mfr</button>
+        <button type="button" id="mode-own" aria-pressed="false">Own line</button>
+      </div>
+      <small id="mode-note">Pay a CM per machine-hour plus margin; own only the custom tooling.</small>
+    </div>
+    <label class="chk" for="auto"><input type="checkbox" id="auto" checked> Size machines to demand automatically</label>
+    <hr>
+    <span class="eyebrow">Global assumptions <span class="est">est.</span></span>
+    <div class="ctl"><label for="g-labor">Labor, $/h loaded</label><input class="numin" type="number" id="g-labor" step="0.5" min="0"><small>Default: Shenzhen CM, fully loaded. US ≈ $38.</small></div>
+    <div class="ctl"><label for="g-days">Working days / month</label><input class="numin" type="number" id="g-days" step="1" min="1" max="31"></div>
+    <div class="ctl"><label for="g-umax">Max planned utilization</label><input class="numin" type="number" id="g-umax" step="0.01" min="0.3" max="1"><small>Auto-sizing adds a machine above this load.</small></div>
+    <div class="ctl"><label for="g-prem">Extra-shift wage premium</label><input class="numin" type="number" id="g-prem" step="0.01" min="0"></div>
+    <div class="ctl"><label for="g-bomexp">BOM volume curve exponent</label><input class="numin" type="number" id="g-bomexp" step="0.01" min="0" max="0.5"><small>Parts cost × (volume / 10k)^−exp. 0.08 → +20% at 1k, −12% at 50k.</small></div>
+    <div class="ctl"><label for="g-amort">Tooling amortized over (months)</label><input class="numin" type="number" id="g-amort" step="1" min="1"></div>
+    <div class="ctl"><label for="g-chg">CM changeover allowance</label><input class="numin" type="number" id="g-chg" step="0.05" min="0"><small>A CM bills hours used plus this share for setups and minimum runs.</small></div>
+    <div class="ctl"><label for="g-margin">CM margin on ex-works cost</label><input class="numin" type="number" id="g-margin" step="0.01" min="0"></div>
+    <div class="ctl"><label for="g-own">Own-line overhead, $/month</label><input class="numin" type="number" id="g-own" step="1000" min="0"><small>Building, quality and process engineers, planning.</small></div>
+    <div class="ctl"><label for="g-depr">Equipment depreciation (months)</label><input class="numin" type="number" id="g-depr" step="1" min="1"></div>
+    <div class="ctl"><label for="g-freight">Freight, duty &amp; landing, % of ex-works</label><input class="numin" type="number" id="g-freight" step="0.01" min="0"></div>
+    <div class="ctl"><label for="g-target">Target landed kit cost, $</label><input class="numin" type="number" id="g-target" step="0.5" min="0"><small>Concept dossier estimate: ≈ $26.</small></div>
+    <hr>
+    <div class="quick" style="flex-wrap:wrap"><button type="button" id="reset">Reset all</button><button type="button" id="copy">Copy scenario</button><button type="button" id="paste-toggle">Load scenario</button></div>
+    <div id="paste-box" hidden class="ctl"><textarea id="paste" aria-label="Scenario JSON" placeholder="Paste scenario JSON here"></textarea><button type="button" class="btn primary" id="paste-apply">Apply scenario</button><small id="paste-msg" role="status"></small></div>
+  </aside>
+
+  <main>
+    <section aria-labelledby="h-kpi">
+      <div class="sec-head"><h2 id="h-kpi">Steady state at this plan</h2><p>Monthly capacity model. Each KPI follows from the station table below. <span class="est">est.</span></p></div>
+      <div class="kpis" id="kpis"></div>
+    </section>
+
+    <section aria-labelledby="h-line">
+      <div class="sec-head"><h2 id="h-line">The line, running</h2><p>A discrete-event run of the same plan with random cycle times, scrap and rework. Dots are units; boxes show the queue, machines busy and live utilization.</p></div>
+      <div class="stage">
+        <div class="stage-bar">
+          <div class="quick">
+            <button type="button" id="play" class="btn primary" aria-pressed="true">Pause</button>
+            <button type="button" id="restart" class="btn">Restart</button>
+            <label class="chk" for="speed" style="font-size:.8rem">Speed
+              <select id="speed" class="numin" style="width:auto">
+                <option value="60">1 min / s</option>
+                <option value="600" selected>10 min / s</option>
+                <option value="3600">1 h / s</option>
+                <option value="14400">4 h / s</option>
+              </select>
+            </label>
+          </div>
+          <div class="clock" id="clock"></div>
+        </div>
+        <div class="canvas-scroll"><canvas id="line" width="1040" height="520" role="img" aria-label="Animated production line: Core stations in two rows, collar and cage molding below, all feeding kitting."></canvas></div>
+        <div class="legend">
+          <span><i style="background:var(--uv)"></i>Core unit</span>
+          <span><i style="background:var(--steel)"></i>Collar / cage</span>
+          <span><i style="background:var(--rework)"></i>Rework loop</span>
+          <span><i style="background:var(--err)"></i>Scrap</span>
+          <span>Red outline: bottleneck. Bar: live utilization.</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="stations" aria-labelledby="h-st">
+      <div class="sec-head"><h2 id="h-st">Stations and assumptions</h2><p>Edit any white cell. Cycle is seconds per machine cycle; batch is units per cycle (panel, nests, cavities, rack slots). Yield is first pass; rework is the share of failures repaired and retested, the rest is scrap. <span class="est">all est.</span></p></div>
+      <div class="tbl"><table id="st-table">
+        <thead><tr>
+          <th>Station</th><th class="n">Cycle s</th><th class="n">Batch</th><th class="n">Yield</th><th class="n">Rework</th><th class="n">Machines</th><th class="n">Ops / mach.</th><th class="n">CM $/h</th><th class="n">Capex $</th><th class="n">Tooling $</th><th class="n">Material $</th><th class="n">Load / mo</th><th class="n">Util.</th><th class="n">Scrap / mo</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table></div>
+      <div class="quick"><button type="button" id="reset-st">Reset station table</button></div>
+    </section>
+
+    <section id="cost" aria-labelledby="h-cost">
+      <div class="sec-head"><h2 id="h-cost">Cost per Starter Kit</h2><p>Landed cost of one Core + 63‑400 collar + drop‑in cage, built at this plan, against the concept dossier's ≈ $26. <span class="est">est.</span></p></div>
+      <div class="cost-grid">
+        <div class="card">
+          <div class="sec-head"><h3>Where the money goes</h3><span class="num" id="cost-total"></span></div>
+          <div class="stack" id="cost-stack" aria-hidden="true"></div>
+          <div class="stack-legend" id="cost-legend"></div>
+        </div>
+        <div class="card">
+          <h3>Reconciliation with the dossier</h3>
+          <div class="tbl" style="border:0"><table id="recon"><thead><tr><th>Item, landed</th><th class="n">Dossier</th><th class="n">Sim</th><th class="n">Δ</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
+          <p class="st-note" id="recon-note"></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="scale" aria-labelledby="h-scale">
+      <div class="sec-head"><h2 id="h-scale">What it takes to scale</h2><p>Each column re-sizes the line for that volume and picks the shift pattern with the lowest landed cost, keeping your other assumptions. <span class="est">est.</span></p></div>
+      <div class="tbl"><table id="scale-table"><thead></thead><tbody></tbody></table></div>
+    </section>
+
+    <section id="check" aria-labelledby="h-check">
+      <div class="sec-head"><h2 id="h-check">Plan check</h2><p>Questions to settle before any equipment or tooling purchase order. The list updates with the scenario. It prepares a decision; engineers, the CM and a safety review make it.</p></div>
+      <div class="checks" id="checks"></div>
+    </section>
+  </main>
+</div>
+
+<footer>
+  <div class="wrap">
+    <p><span id="foot-name">Lumora</span> Factory Simulator · open source in <a href="https://github.com/wyldstalyn/lumora-hardware/tree/main/sim" target="_blank" rel="noopener">wyldstalyn/lumora-hardware/sim</a>. Model and page built with Claude Opus 5.5.</p>
+    <p>Approach follows the practice described by <a href="https://www.airsup.ai/" target="_blank" rel="noopener">Airsup</a> for AI-assisted factory models: start from the inputs you have, flag what is missing, compare alternatives, keep a log of assumptions vs. measurements, and leave validation, safety and investment approval to people. Not affiliated with Airsup.</p>
+    <p>Sources: <code>cad/src/generate_stl.py</code> (part geometry), <code>docs/concept-dossier.html</code> (BOM, unit economics, risks), <code>suppliers/README.md</code> (parts and suppliers). All production figures are planning estimates.</p>
+  </div>
+</footer>
+
+<script id="model">
+/* ===================== MODEL (pure, no DOM) ===================== */
+const PRODUCT = "Lumora";            // product name in one place: the name may change
+const CORE = "Core";
+
+const GLOBAL_DEFAULTS = {
+  demand: 10000,       // good Starter Kits per month
+  shifts: 1,
+  shiftHours: 8,
+  days: 22,
+  oee: 0.80,
+  defectScale: 1,
+  uMax: 0.85,
+  laborRate: 6.5,      // $/h fully loaded, Shenzhen CM
+  shiftPremium: 0.15,  // per extra shift
+  bomExp: 0.08,
+  amortMonths: 36,
+  cmMargin: 0.08,
+  cmChangeover: 0.25,  // CM bills used hours + 25% for setup, changeover and minimum run
+  ownOverhead: 60000,
+  deprMonths: 60,
+  freightPct: 0.14,
+  target: 26,
+  seal: "laser",       // "laser" | "us"
+  mode: "cm",          // "cm" | "own"
+  auto: true,
+};
+
+// line: core | collar | cage | kit.  mat = material $ added at this station (at 10k/mo pricing).
+// cyc = s per machine cycle, b = units per cycle, y = first-pass yield, rw = share of failures reworked,
+// ops = operators per machine, rate = CM $/machine-hour, capex = equipment $ per machine (own line),
+// tool = custom tooling/fixtures $ per machine, cv = cycle-time variability (for the run + queueing).
+const STATION_DEFAULTS = [
+  {id:"smt",    line:"core", short:"SMT",            name:"Core PCB SMT assembly",        cyc:48,  b:8,   y:.985, rw:.7, ops:1,   rate:45,  capex:280000, tool:3000,  mat:3.90, cv:.10,
+   note:"8-up panel at a CM: nRF52 module, LED driver, charger, hall, water and IMU sensors. Materials: MCU+driver $2.20, sensors $1.10, bare PCB $0.60."},
+  {id:"aoi",    line:"core", short:"AOI",            name:"AOI inspection",               cyc:32,  b:8,   y:.99,  rw:.8, ops:.5,  rate:12,  capex:70000,  tool:1000,  mat:0,    cv:.10,
+   note:"Inline optical inspection after reflow. Confirmed defects go to a hot-air rework bench."},
+  {id:"flash",  line:"core", short:"Flash + test",   name:"Depanel, flash & functional test", cyc:40, b:4, y:.98,  rw:.6, ops:1,   rate:6,   capex:20000,  tool:9000,  mat:0,    cv:.20,
+   note:"4-nest bed-of-nails fixture: program the nRF52, BLE RSSI, charger and LED-driver current checks."},
+  {id:"uvled",  line:"core", short:"UV-C LEDs",      name:"UV‑C LED & photodiode placement", cyc:30, b:1,  y:.985, rw:.5, ops:1,   rate:18,  capex:60000,  tool:3000,  mat:4.80, cv:.20,
+   note:"2 × 275 nm 3535 LEDs per face plus the UV photodiode, second reflow on the face boards. LEDs are the costliest parts ($4.80/unit), so scrap here hurts most."},
+  {id:"quartz", line:"core", short:"Quartz bond",    name:"Quartz window bonding",        cyc:180, b:12,  y:.97,  rw:.4, ops:1,   rate:6,   capex:25000,  tool:6000,  mat:1.40, cv:.25, flag:"design decision",
+   note:"JGS1 discs bonded into each shell face, 12-unit cure fixture. Most adhesives yellow under 275 nm: choose a UV‑C‑stable silicone or a compression gasket and test both."},
+  {id:"cell",   line:"core", short:"Cell + Qi",      name:"Li‑ion cell & Qi coil install", cyc:75, b:1,   y:.985, rw:.7, ops:1,   rate:3,   capex:8000,   tool:2000,  mat:3.40, cv:.30,
+   note:"Manual: 400 mAh cell (UN38.3), spot-weld tabs to the protection board, seat the Qi coil. Materials: cell $1.80, Qi coil+IC $1.60."},
+  {id:"seal",   line:"core", short:"Shell seal",     name:"Stainless shell sealing",      cyc:30,  b:1,   y:.975, rw:0,  ops:.5,  rate:30,  capex:165000, tool:18000, mat:2.20, cv:.10, flag:"design decision",
+   note:"See the sealing toggle. Materials: 316 shell halves + silicone seal $2.20."},
+  {id:"leak",   line:"core", short:"IP68 leak",      name:"IP68 leak test",               cyc:60,  b:4,   y:.985, rw:0,  ops:.5,  rate:6,   capex:30000,  tool:6000,  mat:0,    cv:.10,
+   note:"Pressure-decay test, 4 nests, as a line proxy for IP68. The 1.5 m / 30 min immersion test is a sample-based type test, not a per-unit step."},
+  {id:"cal",    line:"core", short:"UV calibrate",   name:"UV output calibration",        cyc:36,  b:2,   y:.99,  rw:.5, ops:.5,  rate:6,   capex:20000,  tool:7000,  mat:0,    cv:.15,
+   note:"Run a dose cycle against a reference UV‑C meter and store the photodiode gain, so each Core can verify its own dose in the field."},
+  {id:"burn",   line:"core", short:"Burn-in",        name:"Burn‑in (charge + UV cycling)", cyc:14400, b:240, y:.995, rw:0, ops:.25, rate:1.5, capex:9000, tool:3500, mat:0, cv:.05,
+   note:"4 h in 240-slot Qi racks to catch early LED, cell and seal failures. Every rack-hour holds a lot of finished Cores as WIP."},
+  {id:"pack",   line:"core", short:"Final QA",       name:"Final QA & Core pack",         cyc:30,  b:1,   y:.997, rw:.8, ops:1,   rate:2,   capex:6000,   tool:1500,  mat:0,    cv:.25,
+   note:"Visual check, laser-marked serial, last BLE ping, Core into its retail tray."},
+  {id:"mCollar",line:"collar", short:"Mold collar",  name:"Injection molding: 63‑400 collar", cyc:32, b:4, y:.985, rw:0,  ops:.25, rate:28,  capex:95000,  tool:16000, mat:.38,  cv:.05,
+   note:"UV‑stabilized PP, 4-cavity mold on a ~150 t press at a molder. Mold $8–20k per bottle brand (dossier). No regrind with UV-stable resin."},
+  {id:"cFit",   line:"collar", short:"Gasket + magnet", name:"Collar gasket & interlock magnet", cyc:9, b:1, y:.995, rw:.8, ops:1, rate:2, capex:5000, tool:2500, mat:.32, cv:.25,
+   note:"Press the 6 × 2 mm magnet into the pocket floor and fit the silicone neck gasket."},
+  {id:"mCage",  line:"cage", short:"Mold cage",      name:"Injection molding: drop‑in cage", cyc:28, b:4,  y:.99,  rw:0,  ops:.25, rate:28,  capex:95000,  tool:12000, mat:.22,  cv:.05,
+   note:"Same resin and press class as the collar, 4-cavity mold."},
+  {id:"insert", line:"cage", short:"Weight insert",  name:"Stainless weight insert press", cyc:6,  b:1,   y:.995, rw:.8, ops:.5,  rate:1.5, capex:4000,   tool:1500,  mat:.40,  cv:.25,
+   note:"Press the 30 × 4 mm stainless weight into the cage base."},
+  {id:"kit",    line:"kit",  short:"Kitting",        name:"Kitting & Starter Kit pack‑out", cyc:24, b:1,   y:.998, rw:.9, ops:1,   rate:1.5, capex:5000,   tool:2000,  mat:1.00, cv:.25,
+   note:"Core + collar + cage into the printed box with insert card; seal, label, case-pack. Materials: packaging $1.00."},
+];
+
+// Sealing options override the seal and leak stations. Neither is chosen yet.
+const SEAL_OPTIONS = {
+  laser: {
+    label:"Laser weld",
+    seal:{name:"Shell sealing: fiber laser seam weld", cyc:30, b:1, y:.975, rw:0, ops:.5, rate:30, capex:165000, tool:18000, cv:.10,
+      note:"Hermetic 316 seam weld. Best long-term IP68 margin, but the weld heat is millimetres from a Li‑ion cell: needs a chilled fixture and a thermal study. A bad weld cannot be reopened, so failures are scrap."},
+    leak:{y:.985, rw:0},
+  },
+  us: {
+    label:"Ultrasonic + gasket",
+    seal:{name:"Shell sealing: ultrasonic carrier + compressed gasket", cyc:18, b:1, y:.96, rw:.6, ops:1, rate:10, capex:45000, tool:12000, cv:.20,
+      note:"Stainless can't be ultrasonically welded at this size, so this welds an inner polymer carrier and compresses a silicone gasket between the steel halves. Cheaper and reworkable; weaker IP68 margin over years of dishwashing and drops."},
+    leak:{y:.97, rw:.7},
+  },
+};
+
+const DOSSIER = { coreLanded:22.0, collarLanded:2.20, cageLanded:1.80, kitLanded:26.0, coreBOM:18.50, convBudget:1.80 };
+
+const ROUTES = {
+  core:["smt","aoi","flash","uvled","quartz","cell","seal","leak","cal","burn","pack"],
+  collar:["mCollar","cFit"],
+  cage:["mCage","insert"],
+};
+
+function cloneStations(){ return STATION_DEFAULTS.map(s=>({...s})); }
+
+function applySeal(stations, seal){
+  const opt = SEAL_OPTIONS[seal]; if(!opt) return stations;
+  return stations.map(s=>{
+    if(s.id==="seal") return {...s, ...opt.seal, mat:s.mat, _sealBase:true};
+    if(s.id==="leak") return {...s, ...opt.leak};
+    return s;
+  });
+}
+
+function effYield(s, g){
+  const d = Math.min(0.95, (1 - s.y) * g.defectScale);
+  const y = 1 - d;
+  const retry = d * s.rw;                 // share of passes that loop back
+  const passes = 1 / (1 - retry);         // passes per fresh unit
+  return { y, d, passes, pass: y * passes, scrap: d * (1 - s.rw) * passes };
+}
+
+/**
+ * Steady-state capacity and cost model.
+ * stations: array (already seal-adjusted, with .m machines when auto is off)
+ * returns per-station results + totals.
+ */
+function computePlan(stations, g){
+  const H = g.shifts * g.shiftHours * g.days;     // production hours per month
+  const secs = H * 3600;
+  const byId = Object.fromEntries(stations.map(s=>[s.id,s]));
+  const R = {};
+  // back-calculate fresh inputs from demand at kitting
+  const kit = byId.kit, ek = effYield(kit, g);
+  const kitIn = g.demand / ek.pass;
+  R.kit = {fresh:kitIn, e:ek};
+  for(const line of ["core","collar","cage"]){
+    let need = kitIn;                       // good units each line must deliver to kitting
+    const route = ROUTES[line];
+    for(let i=route.length-1;i>=0;i--){
+      const s = byId[route[i]], e = effYield(s,g);
+      const fresh = need / e.pass;
+      R[s.id] = {fresh, e};
+      need = fresh;
+    }
+  }
+  let rows = [], maxU = 0, bottleneck = null;
+  for(const s of stations){
+    const r = R[s.id], e = r.e;
+    const load = r.fresh * e.passes;                       // processing passes / month
+    const capPer = secs * g.oee * s.b / s.cyc;             // passes / month / machine
+    let m = g.auto ? Math.max(1, Math.ceil(load / (capPer * g.uMax))) : Math.max(1, Math.round(s.m || 1));
+    const u = load / (m * capPer);
+    const row = {s, id:s.id, line:s.line, fresh:r.fresh, passes:e.passes, load, capPer, m, u,
+      scrapUnits: r.fresh * e.scrap, y:e.y, rw:s.rw};
+    rows.push(row);
+    if(u > maxU){ maxU = u; bottleneck = row; }
+  }
+  const f = Math.min(1, 1 / maxU);                          // throughput factor if over capacity
+  const good = g.demand * f;
+
+  // BOM price curve vs volume (dossier BOM is quoted at ~10k units)
+  const bomF = Math.pow(Math.max(good,100) / 10000, -g.bomExp);
+  // average wage factor across shifts: shift 1 = 1, shift k = 1 + premium*(k-1)
+  let wf = 0; for(let k=1;k<=g.shifts;k++) wf += 1 + g.shiftPremium*(k-1); wf /= g.shifts;
+
+  const lines = {core:{},collar:{},cage:{},kit:{}};
+  for(const k in lines) Object.assign(lines[k], {mat:0, matGood:0, labor:0, machine:0, tooling:0, capex:0, ops:0, scrapCost:0});
+  let wipUnits = 0, wipCore = 0;
+  const lam = {}; // passes per production second
+  for(const r of rows){
+    const s = r.s, L = lines[s.line];
+    const matIn = r.fresh * f * s.mat * bomF;
+    L.mat += matIn;
+    // CM: shares machines and people across customers, so it bills hours used plus a changeover allowance.
+    // Own line: pays for dedicated operators and depreciation whether the machine is busy or not.
+    const billedH = g.mode === "cm" ? Math.min(r.m * H, r.u * f * r.m * H * (1 + g.cmChangeover)) : r.m * H;
+    L.labor += billedH * s.ops * g.laborRate * wf;
+    L.machine += g.mode === "cm" ? billedH * s.rate : r.m * s.capex / g.deprMonths;
+    L.tooling += r.m * s.tool / g.amortMonths;
+    L.capex += r.m * s.capex;
+    L.toolTotal = (L.toolTotal||0) + r.m * s.tool;
+    L.ops += r.m * s.ops;
+    // queueing: Sakasegawa approximation for G/G/c
+    const c = r.m * s.b, te = s.cyc / g.oee, uu = Math.min(r.u * f, 0.995);
+    const ca2 = s.cv*s.cv + 0.3, cs2 = s.cv * s.cv;
+    const wq = uu >= 0.995 ? Infinity : (Math.pow(uu, Math.sqrt(2*(c+1)) - 1) / (c * (1 - uu))) * ((ca2 + cs2) / 2) * te;
+    const rate = r.load * f / (H * 3600);
+    r.wq = wq; r.te = te; r.wip = rate * ((isFinite(wq)?wq:te*50) + te);
+    r.leadPerUnit = (isFinite(wq)?wq:te*50) + te;
+    wipUnits += r.wip; if(s.line === "core") wipCore += r.wip;
+  }
+  // materials in good units vs consumed
+  let matGoodPerKit = 0;
+  for(const s of stations) matGoodPerKit += s.mat * bomF;
+  const totals = {mat:0,labor:0,machine:0,tooling:0,capex:0,toolTotal:0,ops:0};
+  for(const k in lines) for(const t in totals) totals[t] += lines[k][t] || 0;
+  const matScrap = Math.max(0, totals.mat - good * matGoodPerKit);
+  const overhead = g.mode === "own" ? g.ownOverhead : 0;
+  const exw = (totals.mat + totals.labor + totals.machine + totals.tooling + overhead) / good;
+  const marginPU = g.mode === "cm" ? exw * g.cmMargin : 0;
+  const freightPU = (exw + marginPU) * g.freightPct;
+  const landed = exw + marginPU + freightPU;
+
+  // per-line landed (for dossier reconciliation); kitting + packaging count with the Core (dossier BOM includes packaging)
+  const mult = (1 + (g.mode==="cm"?g.cmMargin:0)) * (1 + g.freightPct);
+  const ovPU = overhead / good;
+  const lineCost = k => (lines[k].mat + lines[k].labor + lines[k].machine + lines[k].tooling) / good;
+  const coreEx = lineCost("core") + lineCost("kit") + ovPU * 0.85;
+  const collarEx = lineCost("collar") + ovPU * 0.08;
+  const cageEx = lineCost("cage") + ovPU * 0.07;
+  // Core conversion (to compare with the $1.80 assembly+test budget inside the $2.40 BOM line)
+  const coreConv = (lines.core.labor + lines.core.machine + lines.core.tooling) / good;
+  const coreScrapMat = lines.core.mat / good - ROUTES.core.reduce((a,id)=>a + stations.find(s=>s.id===id).mat * bomF, 0);
+
+  // Core lead time: sum of per-station sojourn weighted by passes
+  let coreLead = 0; for(const r of rows) if(r.line==="core") coreLead += r.leadPerUnit * r.passes;
+  const coreScrapUnits = rows.filter(r=>r.line==="core").reduce((a,r)=>a+r.scrapUnits*f,0);
+  const coreStarts = rows.find(r=>r.id==="smt").fresh * f;
+
+  return {
+    H, rows, bottleneck, maxU, f, good, bomF, wf,
+    lines, totals, overhead, matScrap, exw, marginPU, freightPU, landed,
+    perKit:{
+      materials: (good * matGoodPerKit) / good,
+      scrap: matScrap / good,
+      labor: totals.labor / good,
+      machine: totals.machine / good,
+      tooling: totals.tooling / good,
+      overhead: ovPU,
+      margin: marginPU,
+      freight: freightPU,
+    },
+    recon:{ core: coreEx*mult, collar: collarEx*mult, cage: cageEx*mult, coreConv, coreScrapMat },
+    wipUnits, wipCore, coreLead, coreScrapUnits, coreStarts,
+    wipValue: wipCore * ROUTES.core.reduce((a,id)=>a + stations.find(s=>s.id===id).mat*bomF, 0) * 0.7,
+  };
+}
+
+/** Scale study: for a volume, try 1..3 shifts with auto-sizing; keep the cheapest landed cost. */
+function scaleStudy(stations, g, volume){
+  let best = null;
+  for(let sh=1; sh<=3; sh++){
+    const p = computePlan(stations, {...g, demand:volume, shifts:sh, auto:true});
+    if(!best || p.landed < best.landed - 0.005) best = {...p, shifts:sh};
+  }
+  return best;
+}
+
+if (typeof module !== "undefined") module.exports = {PRODUCT, GLOBAL_DEFAULTS, STATION_DEFAULTS, SEAL_OPTIONS, DOSSIER, ROUTES, cloneStations, applySeal, computePlan, scaleStudy, effYield};
+</script>
+
+<script id="des">
+/* ===================== DISCRETE-EVENT RUN ===================== */
+class Heap{
+  constructor(){this.a=[];}
+  get size(){return this.a.length;}
+  push(x){const a=this.a;a.push(x);let i=a.length-1;while(i>0){const p=(i-1)>>1;if(a[p].t<=a[i].t)break;[a[p],a[i]]=[a[i],a[p]];i=p;}}
+  peek(){return this.a[0];}
+  pop(){const a=this.a,top=a[0],last=a.pop();if(a.length){a[0]=last;let i=0;for(;;){const l=2*i+1,r=l+1;let m=i;if(l<a.length&&a[l].t<a[m].t)m=l;if(r<a.length&&a[r].t<a[m].t)m=r;if(m===i)break;[a[m],a[i]]=[a[i],a[m]];i=m;}}return top;}
+}
+function lognorm(mean, cv, rnd){
+  if(cv<=0) return mean;
+  const s2 = Math.log(1+cv*cv), mu = Math.log(mean) - s2/2;
+  let u=0,v=0; while(u===0)u=rnd(); while(v===0)v=rnd();
+  return Math.exp(mu + Math.sqrt(s2)*Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v));
+}
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+
+class LineSim{
+  constructor(plan, g, stations, onMove){
+    this.g=g; this.plan=plan; this.onMove=onMove||(()=>{});
+    this.rnd=mulberry32(42); this.t=0; this.ev=new Heap(); this.seq=0;
+    this.st={};
+    for(const r of plan.rows){
+      const e = effYield(r.s, g);
+      this.st[r.id]={id:r.id, line:r.line, c:r.m*r.s.b, te:r.s.cyc/g.oee, cv:r.s.cv, y:e.y, rw:r.s.rw,
+        q:[], busy:0, busyInt:0, done:0, scrap:0, rework:0, lastT:0, next:null};
+    }
+    for(const line in ROUTES){const rt=ROUTES[line];rt.forEach((id,i)=>this.st[id].next = rt[i+1]||"kit");}
+    this.kitBuf={core:0,collar:0,cage:0};
+    this.kitsOut=0; this.inSystem=0;
+    const secs = plan.H*3600;
+    this.arrival = {};
+    for(const line in ROUTES){
+      const first = plan.rows.find(r=>r.id===ROUTES[line][0]);
+      const perSec = first.fresh*plan.f/secs;
+      this.arrival[line] = perSec>0 ? 1/perSec : Infinity;
+      this.schedule(this.rnd()*this.arrival[line], {k:"arr", line});
+    }
+  }
+  schedule(t, e){ e.t=t; e.n=this.seq++; this.ev.push(e); }
+  acc(s){ s.busyInt += s.busy*(this.t - s.lastT); s.lastT=this.t; }
+  arrive(id, item){
+    const s=this.st[id];
+    if(id==="kit"){ this.kitBuf[item.line]++; this.tryKit(); return; }
+    s.q.push(item); this.tryStart(s);
+  }
+  tryStart(s){
+    while(s.busy < s.c && s.q.length){
+      const item=s.q.shift(); this.acc(s); s.busy++;
+      this.schedule(this.t + lognorm(s.te, s.cv, this.rnd), {k:"done", id:s.id, item});
+    }
+  }
+  tryKit(){
+    const s=this.st.kit, b=this.kitBuf;
+    while(s.busy < s.c && b.core>0 && b.collar>0 && b.cage>0){
+      b.core--;b.collar--;b.cage--; this.inSystem -= 2; this.acc(s); s.busy++;
+      this.schedule(this.t + lognorm(s.te, s.cv, this.rnd), {k:"done", id:"kit", item:{line:"core"}});
+    }
+  }
+  handle(e){
+    if(e.k==="arr"){
+      this.inSystem++;
+      this.arrive(ROUTES[e.line][0], {line:e.line});
+      this.schedule(this.t + this.arrival[e.line], e.k==="arr"?{k:"arr", line:e.line}:e);
+      return;
+    }
+    if(e.k==="rw"){ this.arrive(e.id, e.item); return; }
+    const s=this.st[e.id]; this.acc(s); s.busy--;
+    const r=this.rnd();
+    if(r < s.y){
+      s.done++;
+      if(e.id==="kit"){ this.kitsOut++; this.inSystem--; this.onMove("out", "kit", null, e.item.line); }
+      else { this.onMove("move", e.id, s.next, e.item.line); this.arrive(s.next, e.item); }
+    } else if(this.rnd() < s.rw){
+      s.rework++; this.onMove("rework", e.id, e.id, e.item.line);
+      this.schedule(this.t + 600, {k:"rw", id:e.id, item:e.item});
+    } else {
+      s.scrap++; this.inSystem--; this.onMove("scrap", e.id, null, e.item.line);
+    }
+    if(e.id==="kit") this.tryKit(); else this.tryStart(s);
+  }
+  advance(dt, maxEvents=200000){
+    const end=this.t+dt; let n=0;
+    while(this.ev.size && this.ev.peek().t<=end && n<maxEvents){ const e=this.ev.pop(); this.t=e.t; this.handle(e); n++; }
+    this.t=end;
+    for(const id in this.st) this.acc(this.st[id]);
+  }
+  util(id){ const s=this.st[id]; return this.t>0 ? s.busyInt/(s.c*this.t) : 0; }
+}
+if (typeof module !== "undefined") module.exports.LineSim = LineSim;
+</script>
+
+<script>
+/* ===================== UI ===================== */
+(function(){
+const $ = id => document.getElementById(id);
+const fmtInt = x => isFinite(x) ? Math.round(x).toLocaleString("en-US") : "∞";
+const fmt$ = (x,d=2) => (x<0?"−":"") + "$" + Math.abs(x).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmtK$ = x => x>=1e6 ? "$"+(x/1e6).toFixed(2)+"M" : x>=1e3 ? "$"+Math.round(x/1e3)+"k" : "$"+Math.round(x);
+const pct = (x,d=0) => (x*100).toFixed(d)+"%";
+
+document.title = PRODUCT + " Factory Simulator";
+$("hero-title").innerHTML = PRODUCT + " <em>Factory Simulator</em>";
+$("foot-name").textContent = PRODUCT;
+
+const STORE_KEY = "factory-sim-scenario-v1";
+let G = {...GLOBAL_DEFAULTS};
+let ST = cloneStations();
+let machinesManual = {};   // id -> machines when auto is off
+try{
+  const saved = JSON.parse(localStorage.getItem(STORE_KEY)||"null");
+  if(saved && saved.g && saved.st){ G = {...G, ...saved.g}; mergeStations(saved.st); machinesManual = saved.m||{}; }
+}catch(e){}
+function mergeStations(list){ for(const o of list){ const s=ST.find(x=>x.id===o.id); if(s) for(const k of ["cyc","b","y","rw","ops","rate","capex","tool","mat"]) if(typeof o[k]==="number") s[k]=o[k]; } }
+function save(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(scenario())); }catch(e){} }
+function scenario(){ return {product:PRODUCT, g:G, st:ST.map(({id,cyc,b,y,rw,ops,rate,capex,tool,mat})=>({id,cyc,b,y,rw,ops,rate,capex,tool,mat})), m:machinesManual}; }
+
+/* effective stations: seal option overrides seal/leak; user edits to those cells are stored per seal option */
+let sealEdits = {laser:{}, us:{}};
+function effectiveStations(){
+  const base = applySeal(ST, G.seal);
+  return base.map(s=>{
+    const o = (s.id==="seal"||s.id==="leak") ? sealEdits[G.seal][s.id] : null;
+    const x = o ? {...s, ...o} : {...s};
+    x.m = machinesManual[s.id] || 1;
+    return x;
+  });
+}
+
+/* demand slider: log scale 500 .. 60,000 */
+const DMIN=500, DMAX=60000;
+const toSlider = d => Math.round(1000*Math.log(d/DMIN)/Math.log(DMAX/DMIN));
+const fromSlider = v => { const d = DMIN*Math.pow(DMAX/DMIN, v/1000); const step = d<2000?100: d<20000?500:1000; return Math.round(d/step)*step; };
+
+const globalsMap = {"g-labor":"laborRate","g-days":"days","g-umax":"uMax","g-prem":"shiftPremium","g-bomexp":"bomExp","g-amort":"amortMonths","g-margin":"cmMargin","g-chg":"cmChangeover","g-own":"ownOverhead","g-depr":"deprMonths","g-freight":"freightPct","g-target":"target"};
+
+function syncControls(){
+  $("demand").value = toSlider(G.demand);
+  $("shifts").value = G.shifts; $("defect").value = G.defectScale; $("oee").value = G.oee;
+  $("auto").checked = G.auto;
+  for(const id in globalsMap) $(id).value = G[globalsMap[id]];
+  $("seal-laser").setAttribute("aria-pressed", G.seal==="laser");
+  $("seal-us").setAttribute("aria-pressed", G.seal==="us");
+  $("mode-cm").setAttribute("aria-pressed", G.mode==="cm");
+  $("mode-own").setAttribute("aria-pressed", G.mode==="own");
+  $("mode-note").textContent = G.mode==="cm" ? "Pay a CM per machine-hour plus margin; own only the custom tooling." : "Buy the equipment and depreciate it, and carry a fixed overhead for the building and engineering team.";
+}
+
+/* ---------- station table ---------- */
+const COLS = [["cyc",1,""],["b",1,""],["y",.001,""],["rw",.05,""],["m",1,""],["ops",.05,""],["rate",.5,""],["capex",1000,"w"],["tool",500,"w"],["mat",.01,""]];
+const LINE_LABEL = {core:CORE+" line", collar:"Lid collar (63‑400)", cage:"Drop‑in cage", kit:"Kitting"};
+function buildTable(){
+  const tb = $("st-table").tBodies[0]; tb.innerHTML="";
+  let lastLine = null;
+  for(const s of effectiveStations()){
+    if(s.line!==lastLine){ const tr=tb.insertRow(); tr.className="grp"; const td=tr.insertCell(); td.colSpan=14; td.textContent = LINE_LABEL[s.line] + (s.line==="collar"||s.line==="cage" ? " · parallel" : ""); lastLine=s.line; }
+    const tr = tb.insertRow(); tr.id = "row-"+s.id;
+    const td0 = tr.insertCell(); td0.className="st-name";
+    td0.innerHTML = `<span>${esc(s.name)}</span>${s.flag?`<span class="flag">${esc(s.flag)}</span>`:""}<div class="st-note">${esc(s.note)}</div>`;
+    for(const [k,step,cls] of COLS){
+      const td = tr.insertCell(); td.className="n";
+      const inp = document.createElement("input"); inp.type="number"; inp.step=step; inp.min=0; inp.id=`in-${s.id}-${k}`; if(cls) inp.className=cls;
+      inp.setAttribute("aria-label", `${s.name}: ${k}`);
+      inp.value = s[k];
+      if(k==="m") inp.disabled = G.auto;
+      inp.addEventListener("change", ()=>onCell(s.id,k,parseFloat(inp.value)));
+      td.appendChild(inp);
+    }
+    for(const k of ["load","util","scrap"]){ const td=tr.insertCell(); td.className="n"; td.id=`out-${s.id}-${k}`; }
+  }
+}
+function esc(t){ return String(t).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function onCell(id,k,v){
+  if(!isFinite(v) || v<0) { render(); return; }
+  if(k==="y") v = Math.min(1, Math.max(0.5, v));
+  if(k==="rw") v = Math.min(1, v);
+  if((k==="cyc"||k==="b") && v<=0) { render(); return; }
+  if(k==="m"){ machinesManual[id]=Math.max(1,Math.round(v)); }
+  else if((id==="seal"||id==="leak") && (k in (id==="seal"?SEAL_OPTIONS[G.seal].seal:SEAL_OPTIONS[G.seal].leak))){ sealEdits[G.seal][id] = {...(sealEdits[G.seal][id]||{}), [k]:v}; }
+  else { ST.find(s=>s.id===id)[k]=v; }
+  update(true);
+}
+
+/* ---------- render ---------- */
+let PLAN=null;
+function render(){
+  const stations = effectiveStations();
+  PLAN = computePlan(stations, G);
+  const P = PLAN;
+  // outputs in controls
+  $("o-demand").textContent = fmtInt(G.demand)+" kits/mo";
+  $("o-shifts").textContent = G.shifts;
+  $("o-defect").textContent = "×"+(+G.defectScale).toFixed(2).replace(/0$/,"")+" defects";
+  $("o-oee").textContent = pct(G.oee);
+
+  // table values
+  for(const r of P.rows){
+    const mIn = $(`in-${r.id}-m`); if(mIn){ mIn.disabled=G.auto; if(G.auto || document.activeElement!==mIn) mIn.value=r.m; }
+    if(G.auto) machinesManual[r.id]=r.m;
+    for(const [k] of COLS){ if(k==="m") continue; const el=$(`in-${r.id}-${k}`); if(el && document.activeElement!==el) el.value = r.s[k]; }
+    $(`out-${r.id}-load`).textContent = fmtInt(r.load*P.f);
+    const u = r.u;
+    $(`out-${r.id}-util`).innerHTML = `${pct(Math.min(u,9.99))}<div class="ubar"><span class="${u>G.uMax+1e-9?'hot':''}" style="width:${Math.min(100,u*100)}%"></span></div>`;
+    $(`out-${r.id}-scrap`).textContent = fmtInt(r.scrapUnits*P.f);
+    $("row-"+r.id).classList.toggle("bn", r===P.bottleneck);
+  }
+
+  // KPIs
+  const short = P.f < 0.999;
+  const k = [];
+  k.push({k:"Good kits / month", v:fmtInt(P.good), s: short ? `Short of ${fmtInt(G.demand)} demand` : `Meets ${fmtInt(G.demand)} demand`, alert:short});
+  k.push({k:"Bottleneck", v:P.bottleneck.s.short, s:`${pct(P.maxU)} utilized · ${P.bottleneck.m} machine${P.bottleneck.m>1?"s":""}`, alert:P.maxU>1});
+  k.push({k:"Takt time", v:(P.H*3600/G.demand).toFixed(1)+" s", s:`per kit · ${G.shifts} × ${G.shiftHours} h × ${G.days} days`});
+  k.push({k:CORE+" WIP", v:fmtInt(P.wipCore)+" units", s:`≈ ${fmtK$(P.wipValue)} of parts on the floor`});
+  k.push({k:CORE+" lead time", v:(P.coreLead/3600).toFixed(1)+" h", s:"production hours, SMT to packed"});
+  k.push({k:"Landed cost / kit", v:fmt$(P.landed), s:`${P.landed<=G.target?"under":"over"} the ${fmt$(G.target,0)} target by ${fmt$(Math.abs(P.landed-G.target))}`, alert:P.landed>G.target});
+  k.push({k:CORE+" scrap rate", v:pct(P.coreScrapUnits/P.coreStarts,1), s:`${fmtInt(P.coreScrapUnits)} ${CORE}s scrapped / mo`});
+  k.push({k:G.mode==="cm"?"Tooling to buy":"Equipment + tooling", v:fmtK$(G.mode==="cm"?P.totals.toolTotal:P.totals.capex+P.totals.toolTotal), s:`${fmtInt(P.totals.ops*G.shifts)} operators across ${G.shifts} shift${G.shifts>1?"s":""}`});
+  $("kpis").innerHTML = k.map(x=>`<div class="kpi${x.alert?" alert":""}"><span class="k">${esc(x.k)}<span class="est">est.</span></span><span class="v">${esc(x.v)}</span><span class="s">${esc(x.s)}</span></div>`).join("");
+
+  renderCost(P); renderScale(stations); renderChecks(P, stations);
+  canvasLayout();
+}
+
+const COST_PARTS = [
+  ["materials","Parts & materials (good units)","--uv"],
+  ["scrap","Scrapped materials","--err"],
+  ["labor","Direct labor","--ok"],
+  ["machine","Machine time / depreciation","--steel"],
+  ["tooling","Tooling amortization","--warn"],
+  ["overhead","Own-line overhead","--muted"],
+  ["margin","CM margin","--line"],
+  ["freight","Freight, duty & landing","--ink"],
+];
+function renderCost(P){
+  const tot = P.landed;
+  $("cost-total").textContent = fmt$(tot)+" / kit";
+  $("cost-stack").innerHTML = COST_PARTS.filter(([k])=>P.perKit[k]>0.0005).map(([k,l,c])=>`<div title="${l}" style="width:${P.perKit[k]/tot*100}%;background:var(${c})"></div>`).join("");
+  $("cost-legend").innerHTML = COST_PARTS.filter(([k])=>P.perKit[k]>0.0005 || k!=="overhead"&&k!=="margin").map(([k,l,c])=>`<div><span><i style="background:var(${c})"></i>${l}</span><span class="num">${fmt$(P.perKit[k])}</span></div>`).join("");
+  const rc = P.recon, rows = [
+    [CORE+" (electronics, shell, pack, assembly)", DOSSIER.coreLanded, rc.core],
+    ["Lid collar 63‑400", DOSSIER.collarLanded, rc.collar],
+    ["Drop‑in cage + weight", DOSSIER.cageLanded, rc.cage],
+  ];
+  const tb = $("recon").tBodies[0];
+  tb.innerHTML = rows.map(([n,d,s])=>`<tr><td>${esc(n)}</td><td class="n">${fmt$(d)}</td><td class="n">${fmt$(s)}</td><td class="n">${(s-d>=0?"+":"")+fmt$(s-d).replace("$","$")}</td></tr>`).join("");
+  $("recon").tFoot.innerHTML = `<tr><td>Starter Kit</td><td class="n">${fmt$(DOSSIER.kitLanded)}</td><td class="n">${fmt$(P.landed)}</td><td class="n">${(P.landed-DOSSIER.kitLanded>=0?"+":"")+fmt$(P.landed-DOSSIER.kitLanded)}</td></tr>`;
+  $("recon-note").textContent = `The dossier's ${CORE} BOM carries $2.40 for "PCB, assembly, test": about $0.60 of bare board and $1.80 of conversion. This plan spends ${fmt$(rc.coreConv)} per kit on ${CORE} labor, machine time and tooling, plus ${fmt$(Math.max(0,rc.coreScrapMat))} of scrapped ${CORE} parts. Parts are priced on the dossier BOM × ${P.bomF.toFixed(2)} for volume.`;
+}
+
+function renderScale(stations){
+  const vols=[1000,10000,50000];
+  const res = vols.map(v=>scaleStudy(stations, G, v));
+  const keyIds = ["smt","uvled","cell","seal","burn","mCollar"];
+  const th = `<tr><th>At</th>${vols.map(v=>`<th class="n">${fmtInt(v)} kits / mo</th>`).join("")}</tr>`;
+  $("scale-table").tHead.innerHTML = th;
+  const row = (label, f) => `<tr><td>${label}</td>${res.map(r=>`<td class="n">${f(r)}</td>`).join("")}</tr>`;
+  const mach = id => r => { const x=r.rows.find(q=>q.id===id); return `${x.m} <span style="color:var(--muted)">(${pct(x.u)})</span>`; };
+  const stName = id => effectiveStations().find(s=>s.id===id).short;
+  $("scale-table").tBodies[0].innerHTML = [
+    row("Cheapest shift pattern", r=>`${r.shifts} shift${r.shifts>1?"s":""}`),
+    row("Bottleneck (utilization)", r=>`${esc(r.bottleneck.s.short)} ${pct(r.maxU)}`),
+    ...keyIds.map(id=>row(`${esc(stName(id))} machines`, mach(id))),
+    row("Operators (all shifts)", r=>fmtInt(r.totals.ops*r.shifts)),
+    row("Tooling & fixtures", r=>fmtK$(r.totals.toolTotal)),
+    row("Equipment if owned", r=>fmtK$(r.totals.capex)),
+    row(`${CORE} WIP / lead time`, r=>`${fmtInt(r.wipCore)} · ${(r.coreLead/3600).toFixed(1)} h`),
+    row("Parts price factor", r=>"×"+r.bomF.toFixed(2)),
+    row("Tooling per kit", r=>fmt$(r.perKit.tooling)),
+    row("<b>Landed cost / kit</b>", r=>`<b>${fmt$(r.landed)}</b>`),
+    row("Gross margin at $69 / $59", r=>`${pct(1-r.landed/69)} / ${pct(1-r.landed/59)}`),
+  ].join("");
+}
+
+function renderChecks(P, stations){
+  const out = [];
+  const add = (tag, h, p) => out.push(`<div class="check"><span class="tag ${tag}">${{decide:"Decide",risk:"Risk",data:"Missing data",ok:"Holds"}[tag]}</span><h3>${h}</h3><p>${p}</p></div>`);
+  // sealing alternative
+  const other = G.seal==="laser" ? "us" : "laser";
+  const alt = computePlan(effectiveStationsFor(other), G);
+  add("decide", `Shell sealing: ${esc(SEAL_OPTIONS[G.seal].label)} vs ${esc(SEAL_OPTIONS[other].label)}`,
+    `At ${fmtInt(G.demand)} kits/mo the other option lands at ${fmt$(alt.landed)} per kit (${alt.landed>=P.landed?"+":""}${fmt$(alt.landed-P.landed)}) and needs ${fmtK$(alt.totals.toolTotal)} of tooling vs ${fmtK$(P.totals.toolTotal)}. Cost is the smaller question: build 30 of each and run drop, thermal-cycle and dishwasher-soak tests before choosing. Laser welding needs a thermal study of the cell during the weld.`);
+  // bottleneck
+  const b = P.bottleneck;
+  if(P.maxU > 1) add("risk", `${esc(b.s.name)} can't keep up`, `It needs ${pct(P.maxU)} of its capacity. The line makes ${fmtInt(P.good)} kits, not ${fmtInt(G.demand)}. Add a machine, a shift, or switch on auto-sizing.`);
+  else add(P.maxU > G.uMax ? "risk" : "ok", `Bottleneck: ${esc(b.s.name)} at ${pct(P.maxU)}`,
+    `Its ${b.m} machine${b.m>1?"s":""} set the pace. ${P.maxU>G.uMax?"Above the planned maximum, so queues and lead time grow fast with any downtime.":"Within the planned maximum."} The next capital step is wherever a station is closest to needing another machine; see the scale table.`);
+  // worst scrap
+  const worst = [...P.rows].filter(r=>r.line==="core").sort((a,c)=>(c.scrapUnits*accMat(c,stations))-(a.scrapUnits*accMat(a,stations)))[0];
+  add("risk", `Most expensive scrap: ${esc(worst.s.short)}`,
+    `About ${fmtInt(worst.scrapUnits*P.f)} units a month are scrapped here, each carrying ≈ ${fmt$(accMat(worst,stations)*P.bomF)} of parts. Total scrapped material is ${fmt$(P.perKit.scrap)} per kit. Yield at the sealing and leak steps after the LEDs and cell are installed matters most.`);
+  // cost vs target
+  add(P.landed<=G.target?"ok":"risk", `Landed ${fmt$(P.landed)} vs ${fmt$(G.target,0)} target`,
+    `${P.landed<=G.target?"Inside":"Over"} the dossier's kit estimate by ${fmt$(Math.abs(P.landed-G.target))}. Parts are ${pct(P.perKit.materials/P.landed)} of the cost, so supplier quotes for the LEDs, cell and shell move this number more than anything on the line.`);
+  // CM vs own
+  const alt2 = computePlan(stations.map(s=>({...s})), {...G, mode: G.mode==="cm"?"own":"cm"});
+  add("decide", `Contract manufacturer vs own line`, G.mode==="cm"
+    ? `Owning the line at this volume lands at ${fmt$(alt2.landed)} per kit and needs ${fmtK$(alt2.totals.capex)} of equipment. ${alt2.landed<P.landed?"It's cheaper here, but only if the volume holds for the depreciation period.":"A CM stays cheaper here."}`
+    : `A contract manufacturer would land at ${fmt$(alt2.landed)} per kit with no equipment purchase. ${alt2.landed<P.landed?"The CM is cheaper at this volume.":"Owning wins here, if the volume holds."}`);
+  // burn-in WIP
+  const burn = P.rows.find(r=>r.id==="burn");
+  add("decide", `Burn-in length: 4 h holds ${fmtInt(burn.wip)} ${CORE}s`,
+    `Burn-in is ${pct(burn.wip/Math.max(1,P.wipCore))} of ${CORE} WIP. Shortening it after the first ${fmtInt(5000)} units, if field returns allow, frees racks and cash. Keep it long for the pilot.`);
+  add("data", "Every input is still an estimate", `No CM quote, cycle-time study or pilot build exists yet. Replace these first, in this order: LED, cell and shell prices (largest cost share); seal and quartz-bond yields (largest scrap); cell-install cycle time (largest manual step); and the CM's machine-hour rates.`);
+  add("data", "Certification and testing are not in the unit cost", `The dossier puts certification at $30–80k one-off (UN38.3, IEC 62471, FCC, efficacy lab tests). At ${fmtInt(G.demand)} kits/mo over ${G.amortMonths} months that adds ≈ ${fmt$(55000/(G.demand*G.amortMonths))} per kit. Returns and warranty are also excluded.`);
+  add("risk", "UV‑C ages plastics near the LEDs", "Collar and cage resin must be UV‑stabilized, and the quartz bond must survive 275 nm. Run an accelerated UV exposure test on molded samples before cutting production molds.");
+  $("checks").innerHTML = out.join("");
+}
+function accMat(row, stations){ const rt=ROUTES[row.line]; if(!rt) return 0; let m=0; for(const id of rt){ m+=stations.find(s=>s.id===id).mat; if(id===row.id) break; } return m; }
+function effectiveStationsFor(seal){ const keep=G.seal; G.seal=seal; const s=effectiveStations(); G.seal=keep; return s; }
+
+/* ---------- canvas line ---------- */
+const cv = $("line"), ctx = cv.getContext("2d");
+const W=1040, Hc=520, BW=138, BH=86;
+const colX = i => 30 + i*165;
+const ROWY = [52, 186, 320, 424];
+const POS = {
+  smt:[0,0], aoi:[1,0], flash:[2,0], uvled:[3,0], quartz:[4,0], cell:[5,0],
+  seal:[5,1], leak:[4,1], cal:[3,1], burn:[2,1], pack:[1,1],
+  mCollar:[2,2], cFit:[1,2], mCage:[2,3], insert:[1,3],
+};
+function boxOf(id){
+  if(id==="kit") return {x:colX(0), y:ROWY[1], w:BW, h:ROWY[3]+BH-ROWY[1]};
+  if(id==="mCollar") return {x:colX(3), y:ROWY[2], w:BW, h:BH};
+  if(id==="cFit") return {x:colX(2), y:ROWY[2], w:BW, h:BH};
+  if(id==="mCage") return {x:colX(3), y:ROWY[3], w:BW, h:BH};
+  if(id==="insert") return {x:colX(2), y:ROWY[3], w:BW, h:BH};
+  const [c,r]=POS[id]; return {x:colX(c), y:ROWY[r], w:BW, h:BH};
+}
+const center = id => { const b=boxOf(id); return [b.x+b.w/2, b.y+b.h/2]; };
+let C = {};
+function readColors(){ const cs=getComputedStyle(document.documentElement); for(const k of ["bg","band","surface","ink","muted","line","uv","halo","steel","ok","warn","err","rework"]) C[k]=cs.getPropertyValue("--"+k).trim(); }
+let dpr=1;
+function canvasLayout(){
+  dpr = Math.min(2, window.devicePixelRatio||1);
+  cv.width = W*dpr; cv.height = Hc*dpr; ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+
+let SIM=null, dots=[], playing=true, lastTs=0;
+const reduced = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+function onMove(kind, from, to, line){
+  if(dots.length>260) return;
+  const a = center(from);
+  if(kind==="move"){ dots.push({k:kind,a,b:center(to),t:0,dur:.55,line}); }
+  else if(kind==="rework"){ dots.push({k:kind,a,b:a,t:0,dur:.9,line}); }
+  else if(kind==="scrap"){ dots.push({k:kind,a,b:[a[0],a[1]+BH/2+18],t:0,dur:.9,line}); }
+  else if(kind==="out"){ dots.push({k:kind,a,b:[a[0]-90,a[1]],t:0,dur:.7,line}); }
+}
+function restartSim(){
+  const P = PLAN;
+  SIM = new LineSim(P, G, null, null);
+  // warm up one production day silently so the line is populated at rest
+  SIM.advance(Math.min(P.H*3600/G.days, 6*3600) + 1800);
+  SIM.onMove = onMove; dots=[];
+}
+function roundRect(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+function draw(){
+  ctx.clearRect(0,0,W,Hc);
+  ctx.fillStyle=C.surface; ctx.fillRect(0,0,W,Hc);
+  // row labels
+  ctx.font = "500 10px 'IBM Plex Mono', monospace"; ctx.fillStyle=C.muted; ctx.textBaseline="alphabetic";
+  ctx.fillText((CORE+" line · PCB to packed "+CORE).toUpperCase(), colX(0), ROWY[0]-28);
+  ctx.fillText("ACCESSORIES · MOLDED IN PARALLEL", colX(1), ROWY[2]-14);
+  // connectors
+  ctx.strokeStyle=C.line; ctx.lineWidth=2;
+  const link=(a,b)=>{ const p=center(a), q=center(b); ctx.beginPath(); ctx.moveTo(p[0],p[1]); ctx.lineTo(q[0],q[1]); ctx.stroke(); };
+  for(const line in ROUTES){ const rt=ROUTES[line]; for(let i=0;i<rt.length-1;i++) link(rt[i],rt[i+1]); link(rt[rt.length-1],"kit"); }
+  // inbound arrow
+  ctx.beginPath(); ctx.moveTo(4, center("smt")[1]); ctx.lineTo(colX(0), center("smt")[1]); ctx.stroke();
+  // stations
+  const P=PLAN;
+  for(const r of P.rows){
+    const b=boxOf(r.id), s=SIM.st[r.id];
+    const isBn = r===P.bottleneck;
+    roundRect(b.x,b.y,b.w,b.h,7); ctx.fillStyle=C.bg; ctx.fill();
+    ctx.lineWidth = isBn?2.5:1; ctx.strokeStyle = isBn?C.err:C.line; ctx.stroke();
+    ctx.fillStyle=C.ink; ctx.font="600 12px 'IBM Plex Sans', sans-serif"; ctx.textBaseline="top";
+    ctx.fillText(r.s.short, b.x+9, b.y+8);
+    ctx.font="500 10px 'IBM Plex Mono', monospace"; ctx.fillStyle=C.muted;
+    const cap = r.s.b>1 ? `${r.m}×${r.s.b}` : `×${r.m}`;
+    ctx.fillText(cap, b.x+b.w-9-ctx.measureText(cap).width, b.y+9);
+    if(r.id==="kit"){
+      const kb=SIM.kitBuf; ctx.fillText(`${CORE}s waiting  ${kb.core}`, b.x+9, b.y+32); ctx.fillText(`collars        ${kb.collar}`, b.x+9, b.y+48); ctx.fillText(`cages          ${kb.cage}`, b.x+9, b.y+64);
+      ctx.fillStyle=C.ink; ctx.font="700 22px 'Archivo', sans-serif"; ctx.fillText(fmtInt(SIM.kitsOut), b.x+9, b.y+b.h-62);
+      ctx.font="500 10px 'IBM Plex Mono', monospace"; ctx.fillStyle=C.muted; ctx.fillText("kits shipped", b.x+9, b.y+b.h-36);
+    } else {
+      ctx.fillText(`busy ${s.busy}/${s.c}`, b.x+9, b.y+27);
+      ctx.fillText(`queue ${s.q.length}`, b.x+9, b.y+41);
+      if(s.scrap) { ctx.fillStyle=C.err; ctx.fillText(`scrap ${s.scrap}`, b.x+72, b.y+41); }
+      // queue dots
+      const n=Math.min(s.q.length,12);
+      ctx.fillStyle = r.line==="core"?C.uv:C.steel;
+      for(let i=0;i<n;i++){ ctx.beginPath(); ctx.arc(b.x+12+i*10, b.y+60, 3.3, 0, 7); ctx.fill(); }
+      if(s.q.length>12){ ctx.fillStyle=C.muted; ctx.fillText("+"+(s.q.length-12), b.x+12+12*10-4, b.y+55); }
+    }
+    // util bar
+    const u = SIM.util(r.id);
+    ctx.fillStyle=C.band; ctx.fillRect(b.x+9, b.y+b.h-12, b.w-18, 4);
+    ctx.fillStyle = u>G.uMax?C.err:C.uv; ctx.fillRect(b.x+9, b.y+b.h-12, (b.w-18)*Math.min(1,u), 4);
+  }
+  // dots
+  for(const d of dots){
+    const p = Math.min(1, d.t/d.dur);
+    let x = d.a[0]+(d.b[0]-d.a[0])*p, y = d.a[1]+(d.b[1]-d.a[1])*p;
+    let col = d.line==="core"?C.uv:C.steel, rad=4, alpha=1;
+    if(d.k==="rework"){ col=C.rework; const ang=p*Math.PI*2; x=d.a[0]+Math.sin(ang)*22; y=d.a[1]-BH/2-6-Math.sin(ang/2)*14; }
+    if(d.k==="scrap"){ col=C.err; alpha=1-p; }
+    if(d.k==="out"){ alpha=1-p; }
+    ctx.globalAlpha=alpha; ctx.fillStyle=col; ctx.beginPath(); ctx.arc(x,y,rad,0,7); ctx.fill(); ctx.globalAlpha=1;
+  }
+  // clock
+  const shiftSecs = G.shiftHours*3600*G.shifts;
+  const day = Math.floor(SIM.t/shiftSecs)+1, inDay = SIM.t%shiftSecs, hh=Math.floor(inDay/3600), mm=Math.floor(inDay%3600/60);
+  let inSys=0; for(const id in SIM.st){ const s=SIM.st[id]; inSys += s.q.length + s.busy; } inSys += SIM.kitBuf.core;
+  $("clock").innerHTML = `Day <b>${day}</b> · <b>${String(hh).padStart(2,"0")}:${String(mm).padStart(2,"0")}</b> into production · kits <b>${fmtInt(SIM.kitsOut)}</b> · ${CORE} WIP now <b>${fmtInt(countCoreWip())}</b>`;
+}
+function countCoreWip(){ let n=0; for(const id of ROUTES.core){ const s=SIM.st[id]; n+=s.q.length+s.busy; } return n + SIM.kitBuf.core; }
+function frame(ts){
+  const dt = lastTs ? Math.min(0.1,(ts-lastTs)/1000) : 0; lastTs=ts;
+  if(playing && SIM){
+    SIM.advance(dt * (+$("speed").value));
+    for(const d of dots) d.t += dt; dots = dots.filter(d=>d.t<d.dur);
+  }
+  if(SIM) draw();
+  requestAnimationFrame(frame);
+}
+
+/* ---------- wiring ---------- */
+let simTimer=null;
+function update(resetSim){
+  render(); save();
+  if(resetSim){ clearTimeout(simTimer); simTimer=setTimeout(restartSim, 150); }
+}
+$("demand").addEventListener("input", e=>{ G.demand=fromSlider(+e.target.value); update(true); });
+document.querySelectorAll("[data-d]").forEach(b=>b.addEventListener("click",()=>{ G.demand=+b.dataset.d; $("demand").value=toSlider(G.demand); update(true); }));
+$("shifts").addEventListener("input", e=>{ G.shifts=+e.target.value; update(true); });
+$("defect").addEventListener("input", e=>{ G.defectScale=+e.target.value; update(true); });
+$("oee").addEventListener("input", e=>{ G.oee=+e.target.value; update(true); });
+$("auto").addEventListener("change", e=>{ G.auto=e.target.checked; update(true); });
+for(const id in globalsMap) $(id).addEventListener("change", e=>{ const v=parseFloat(e.target.value); if(isFinite(v)&&v>=0){ G[globalsMap[id]]=v; } syncControls(); update(true); });
+const setSeal = v => { G.seal=v; syncControls(); buildTable(); update(true); };
+$("seal-laser").addEventListener("click",()=>setSeal("laser"));
+$("seal-us").addEventListener("click",()=>setSeal("us"));
+const setMode = v => { G.mode=v; syncControls(); update(false); };
+$("mode-cm").addEventListener("click",()=>setMode("cm"));
+$("mode-own").addEventListener("click",()=>setMode("own"));
+$("play").addEventListener("click",()=>{ playing=!playing; $("play").textContent=playing?"Pause":"Play"; $("play").setAttribute("aria-pressed",playing); });
+$("restart").addEventListener("click",()=>restartSim());
+$("reset").addEventListener("click",()=>{ G={...GLOBAL_DEFAULTS}; ST=cloneStations(); machinesManual={}; sealEdits={laser:{},us:{}}; syncControls(); buildTable(); update(true); });
+$("reset-st").addEventListener("click",()=>{ ST=cloneStations(); machinesManual={}; sealEdits={laser:{},us:{}}; buildTable(); update(true); });
+$("copy").addEventListener("click",()=>{
+  const txt = JSON.stringify(scenario(), null, 1);
+  const done = ()=>{ $("copy").textContent="Copied"; setTimeout(()=>$("copy").textContent="Copy scenario",1500); };
+  try{ navigator.clipboard.writeText(txt).then(done, ()=>{ $("paste-box").hidden=false; $("paste").value=txt; $("paste").select(); }); }catch(e){ $("paste-box").hidden=false; $("paste").value=txt; $("paste").select(); }
+});
+$("paste-toggle").addEventListener("click",()=>{ $("paste-box").hidden=!$("paste-box").hidden; });
+$("paste-apply").addEventListener("click",()=>{
+  try{ const o=JSON.parse($("paste").value); if(!o.g||!o.st) throw 0; G={...GLOBAL_DEFAULTS, ...o.g}; ST=cloneStations(); mergeStations(o.st); machinesManual=o.m||{}; syncControls(); buildTable(); update(true); $("paste-msg").textContent="Scenario loaded."; }
+  catch(e){ $("paste-msg").textContent="That isn't a scenario from this page. Use Copy scenario to get the format."; }
+});
+const mq = matchMedia("(prefers-color-scheme: dark)"); mq.addEventListener && mq.addEventListener("change", readColors);
+new MutationObserver(readColors).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+if(document.fonts) document.fonts.ready.then(()=>{});
+
+readColors(); syncControls(); buildTable(); render(); restartSim();
+if(reduced){ playing=false; $("play").textContent="Play"; $("play").setAttribute("aria-pressed","false"); }
+draw();
+requestAnimationFrame(frame);
+})();
+</script>

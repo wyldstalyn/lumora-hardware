@@ -18,6 +18,7 @@ brand kit, marketing creative and the landing page.
 | [`site`](site) | Landing page with 3D viewer and waitlist (static, GitHub Pages ready) |
 | [`suppliers`](suppliers) | Supplier shortlist for prototype samples and the sample-request email |
 | [`docs`](docs) | Concept dossier: LARQ breakdown, Core design, economics, risks |
+| [`sim`](sim) | **Factory simulator**: the planned production line with stations, yields, bottleneck, WIP and cost per kit, all as editable estimates ([open it](https://claude.ai/artifact/HWQTQ4vTWenqVxQDyghSva)) |
 
 ## Parts (mm)
 
