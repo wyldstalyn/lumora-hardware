@@ -1,0 +1,521 @@
+<title>Lumora Core</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,600;112,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a single lab-notebook column (max 1040px) — spec sheets, cross-section figures, then the pitch. */
+:root{
+  --bg:#EEF1F5; --surface:#FFFFFF; --ink:#141A2B; --muted:#55607A; --line:#CBD2DE;
+  --uv:#6A3DF0; --uv-soft:#E6DEFF; --water:#CFE3F2; --steel:#A9B3C4; --good:#1F8A5B; --warn:#B4600B;
+  --display:"Archivo","Helvetica Neue",Arial,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E1220; --surface:#161C2E; --ink:#E7EAF2; --muted:#98A2BA; --line:#2B3450;
+  --uv:#A48BFF; --uv-soft:#2A2350; --water:#1C3146; --steel:#5A6680; --good:#4CC48C; --warn:#F0A548; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E1220; --surface:#161C2E; --ink:#E7EAF2; --muted:#98A2BA; --line:#2B3450;
+  --uv:#A48BFF; --uv-soft:#2A2350; --water:#1C3146; --steel:#5A6680; --good:#4CC48C; --warn:#F0A548; color-scheme:dark}
+
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.6}
+.wrap{max-width:1040px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:40px 80px;display:flex;flex-direction:column;gap:64px}
+h1,h2,h3{font-family:var(--display);font-stretch:112%;line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(2.4rem,6vw,4rem);font-weight:800;letter-spacing:-.01em}
+h2{font-size:clamp(1.5rem,3.2vw,2.1rem);font-weight:800}
+h3{font-size:1.05rem;font-weight:600}
+p{margin:0;max-width:66ch}
+.eyebrow{font-family:var(--mono);font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--uv)}
+.lede{font-size:1.2rem;color:var(--muted);max-width:60ch}
+section{display:flex;flex-direction:column;gap:20px}
+.note{font-size:.85rem;color:var(--muted)}
+.mono{font-family:var(--mono)}
+code,.tag{font-family:var(--mono);font-size:.82rem}
+.tag{display:inline-block;padding:2px 8px;border-radius:4px;background:var(--uv-soft);color:var(--uv)}
+
+/* hero */
+.hero{display:grid;grid-template-columns:1.05fr 1fr;gap:32px;align-items:center}
+.hero > div{min-width:0;display:flex;flex-direction:column;gap:18px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font-family:var(--mono);font-size:.78rem;border:1px solid var(--line);padding:4px 10px;border-radius:999px;color:var(--muted)}
+@media (max-width:760px){.hero{grid-template-columns:1fr}}
+
+figure{margin:0;display:flex;flex-direction:column;gap:10px}
+figure .frame{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+figure svg{display:block;width:100%;height:auto;min-width:520px;color:var(--ink)}
+.hero figure svg{min-width:0}
+figcaption{font-size:.85rem;color:var(--muted);max-width:70ch}
+
+/* svg classes */
+.s-line{stroke:currentColor;fill:none;stroke-width:1.4}
+.s-thin{stroke:var(--muted);fill:none;stroke-width:1}
+.s-dash{stroke:var(--muted);fill:none;stroke-width:1;stroke-dasharray:4 4}
+.f-surface{fill:var(--surface)}
+.f-steel{fill:var(--steel)}
+.f-water{fill:var(--water)}
+.f-uv{fill:var(--uv)}
+.f-uvsoft{fill:var(--uv-soft)}
+.f-ink{fill:currentColor}
+.f-muted{fill:var(--muted)}
+.t{font-family:var(--body);font-size:12px;fill:currentColor}
+.tm{font-family:var(--mono);font-size:11px;fill:var(--muted)}
+.tb{font-family:var(--display);font-size:13px;font-weight:600;fill:currentColor}
+.tu{font-family:var(--mono);font-size:11px;fill:var(--uv)}
+.beam{fill:var(--uv);opacity:.18}
+.beam2{fill:var(--uv);opacity:.32}
+.s-uv{stroke:var(--uv);fill:none;stroke-width:1.6}
+
+.two{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.two > *{min-width:0}
+@media (max-width:760px){.two{grid-template-columns:1fr}}
+
+/* spec lists */
+dl.spec{display:grid;grid-template-columns:max-content 1fr;gap:8px 20px;margin:0}
+dl.spec dt{font-family:var(--mono);font-size:.8rem;color:var(--muted);padding-top:2px}
+dl.spec dd{margin:0}
+
+/* tables */
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:.92rem}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--mono);font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:500}
+tr:last-child td{border-bottom:none}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;font-family:var(--mono)}
+.us{background:var(--uv-soft)}
+.y{color:var(--good);font-weight:600}
+.n{color:var(--warn);font-weight:600}
+tfoot td{font-weight:600}
+
+/* better-than list */
+.wins{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media (max-width:860px){.wins{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:520px){.wins{grid-template-columns:1fr}}
+.win{border-top:2px solid var(--uv);padding-top:12px;display:flex;flex-direction:column;gap:6px}
+.win p{font-size:.93rem;color:var(--muted)}
+
+/* risks */
+.risks{display:grid;grid-template-columns:1fr 1fr;gap:12px 28px}
+@media (max-width:760px){.risks{grid-template-columns:1fr}}
+.risk{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.risk .lvl{grid-row:span 2;font-family:var(--mono);font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;padding:3px 8px;border-radius:4px;height:fit-content}
+.lvl.hi{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.lvl.md{background:var(--uv-soft);color:var(--uv)}
+.risk p{font-size:.92rem;color:var(--muted)}
+
+/* pitch */
+.script{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:24px;display:flex;flex-direction:column;gap:16px}
+.beat{display:grid;grid-template-columns:88px 1fr;gap:16px}
+.beat .time{font-family:var(--mono);font-size:.8rem;color:var(--uv);padding-top:3px}
+.beat p{max-width:none}
+.beat .stage{font-size:.85rem;color:var(--muted);font-style:italic}
+@media (max-width:520px){.beat{grid-template-columns:1fr;gap:2px}}
+.qa{display:grid;grid-template-columns:1fr 1fr;gap:16px 28px}
+@media (max-width:760px){.qa{grid-template-columns:1fr}}
+.qa div{display:flex;flex-direction:column;gap:4px}
+.qa h3{font-family:var(--body);font-size:.98rem;font-weight:600}
+.qa p{font-size:.92rem;color:var(--muted)}
+
+ol.steps{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:8px;max-width:70ch}
+.sources{font-size:.85rem;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.sources a{color:var(--uv)}
+a:focus-visible{outline:2px solid var(--uv);outline-offset:2px}
+</style>
+
+<div class="wrap">
+
+<header class="hero">
+  <div>
+    <span class="eyebrow">Concept dossier · Dec 2026</span>
+    <h1>Lumora Core</h1>
+    <p class="lede">One sealed UV‑C puck that cleans the water bottle you already own. Drop it in like a tablet, or click it into a lid made for your Hydro Flask, Yeti, Nalgene, Owala or Stanley.</p>
+    <div class="chips">
+      <span class="chip">270–280 nm UV‑C</span>
+      <span class="chip">2 modes · 1 device</span>
+      <span class="chip">no charging port · IP68</span>
+      <span class="chip">$69 kit · $59 founders</span>
+    </div>
+    <p class="note">“Lumora” is a working name. Run a trademark search before using it anywhere public.</p>
+  </div>
+  <figure>
+    <div class="frame">
+    <svg viewBox="0 0 440 320" role="img" aria-label="The Lumora Core puck, glowing on both faces, shown between a lid collar and a drop-in cage.">
+      <defs>
+        <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="f-muted"/></marker>
+      </defs>
+      <!-- upward glow -->
+      <path d="M170 128 L130 30 L310 30 L270 128 z" class="beam"/>
+      <!-- downward glow -->
+      <path d="M170 186 L130 290 L310 290 L270 186 z" class="beam"/>
+      <!-- puck body -->
+      <ellipse cx="220" cy="180" rx="92" ry="26" class="f-steel"/>
+      <rect x="128" y="150" width="184" height="30" class="f-steel"/>
+      <ellipse cx="220" cy="150" rx="92" ry="26" class="f-surface s-line"/>
+      <path d="M128 150 L128 180 A92 26 0 0 0 312 180 L312 150" class="s-line"/>
+      <!-- top window + LEDs -->
+      <ellipse cx="220" cy="150" rx="50" ry="13" class="f-uvsoft"/>
+      <circle cx="200" cy="150" r="4" class="f-uv"/>
+      <circle cx="240" cy="150" r="4" class="f-uv"/>
+      <circle cx="220" cy="144" r="2.4" class="f-muted"/>
+      <!-- status ring -->
+      <ellipse cx="220" cy="150" rx="74" ry="20" class="s-uv" stroke-dasharray="3 5"/>
+      <!-- labels -->
+      <text x="20" y="64" class="tu">UV‑C up</text>
+      <text x="20" y="78" class="tm">tablet mode</text>
+      <text x="20" y="262" class="tu">UV‑C down</text>
+      <text x="20" y="276" class="tm">lid mode</text>
+      <line x1="340" y1="150" x2="300" y2="150" class="s-thin" marker-end="url(#ah)"/>
+      <text x="346" y="146" class="tb">Core</text>
+      <text x="346" y="161" class="tm">Ø 44 × 16 mm</text>
+      <line x1="340" y1="200" x2="282" y2="168" class="s-thin" marker-end="url(#ah)"/>
+      <text x="346" y="204" class="tm">quartz window</text>
+      <text x="346" y="217" class="tm">both faces</text>
+    </svg>
+    </div>
+    <figcaption>The Core has UV‑C LEDs behind quartz windows on both faces, so it doesn't matter which way up it ends up.</figcaption>
+  </figure>
+</header>
+
+<!-- 1. LARQ -->
+<section>
+  <span class="eyebrow">Part 1 · What LARQ actually built</span>
+  <h2>The LARQ PureVis cap, taken apart on paper</h2>
+  <p>LARQ sells a whole bottle. The smarts all live in the cap: a battery, a control board, and a UV‑C LED pointed down into the water. The cap screws only onto LARQ's own bottles, and that lock-in is the gap we go after.</p>
+  <div class="two">
+    <figure>
+      <div class="frame">
+      <svg viewBox="0 0 520 330" role="img" aria-label="Inferred exploded stack of the LARQ cap: touch button, battery, control board, one UV-C LED, quartz window, threaded collar, then light shining into the LARQ bottle.">
+        <defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="f-muted"/></marker></defs>
+        <rect x="70" y="20" width="200" height="26" rx="13" class="f-surface s-line"/>
+        <rect x="90" y="60" width="160" height="26" rx="4" class="f-steel"/>
+        <rect x="80" y="100" width="180" height="14" rx="2" class="f-surface s-line"/>
+        <rect x="160" y="88" width="20" height="12" class="f-ink"/>
+        <rect x="158" y="128" width="24" height="14" rx="2" class="f-uv"/>
+        <rect x="110" y="154" width="120" height="8" rx="2" class="f-uvsoft s-thin"/>
+        <rect x="70" y="176" width="200" height="30" rx="4" class="f-surface s-line"/>
+        <path d="M80 182 h180 M80 190 h180 M80 198 h180" class="s-dash"/>
+        <path d="M150 210 L90 310 L250 310 L190 210 z" class="beam"/>
+        <rect x="70" y="210" width="200" height="110" class="f-water" opacity=".55"/>
+        <line x1="70" y1="210" x2="70" y2="320" class="s-line"/><line x1="270" y1="210" x2="270" y2="320" class="s-line"/>
+        <g>
+          <line x1="290" y1="33" x2="275" y2="33" class="s-thin" marker-end="url(#ah2)"/><text x="296" y="37" class="t">Cap shell + touch button</text>
+          <line x1="290" y1="73" x2="255" y2="73" class="s-thin" marker-end="url(#ah2)"/><text x="296" y="77" class="t">Rechargeable Li‑ion cell</text>
+          <line x1="290" y1="107" x2="265" y2="107" class="s-thin" marker-end="url(#ah2)"/><text x="296" y="111" class="t">Control board + LED driver</text>
+          <line x1="290" y1="135" x2="186" y2="135" class="s-thin" marker-end="url(#ah2)"/><text x="296" y="139" class="t">UV‑C LED, ~1 W while on</text>
+          <line x1="290" y1="158" x2="234" y2="158" class="s-thin" marker-end="url(#ah2)"/><text x="296" y="162" class="t">UV‑transparent window</text>
+          <line x1="290" y1="191" x2="275" y2="191" class="s-thin" marker-end="url(#ah2)"/><text x="296" y="195" class="t">Thread + gasket (LARQ only)</text>
+          <text x="296" y="262" class="tu">270–275 nm, fires every 2 h</text>
+          <text x="296" y="277" class="tm">or on button press</text>
+        </g>
+      </svg>
+      </div>
+      <figcaption>Inferred layout, built from LARQ's published specs and reviews. Nobody has published a teardown, so exact part choices are educated guesses.</figcaption>
+    </figure>
+    <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
+      <h3>Published specs (PureVis 2)</h3>
+      <dl class="spec">
+        <dt>Wavelength</dt><dd>270–275 nm on current models. Older reporting says 280 nm.</dd>
+        <dt>Power</dt><dd>About 1 W while the LED is on</dd>
+        <dt>Dose</dt><dd>Normal mode 12 mJ/cm². Adventure mode over 30 mJ/cm².</dd>
+        <dt>Schedule</dt><dd>Runs by itself about every 2 hours, or when you press the button</dd>
+        <dt>Claim</dt><dd>Up to 99.99% of E. coli and 99.999% of Salmonella</dd>
+        <dt>Battery</dt><dd>About 2–3 weeks per charge, USB‑C</dd>
+        <dt>Body</dt><dd>Double‑wall insulated stainless, 680 ml / 1 L</dd>
+        <dt>Price</dt><dd>About €102–106 at one EU retailer</dd>
+      </dl>
+      <p class="note">Reviewers point out that it keeps water fresh but doesn't replace washing, and it doesn't filter out chemicals or metals.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 2. Gap -->
+<section>
+  <span class="eyebrow">Part 2 · The opening</span>
+  <h2>Everyone already owns a bottle they love</h2>
+  <p>To get LARQ's tech, you have to give up your Stanley or Owala. The “universal” UV caps that already exist (KLEAR, HydroCap) try to fix this with one cap for every wide mouth, and buyers say it doesn't fit. Reviews mention loose threads on Nalgenes and a cap that only really fit the bottle it shipped with. Getting the fit right is where we win.</p>
+  <div class="tbl">
+    <table>
+      <thead><tr><th></th><th>LARQ PureVis 2</th><th>KLEAR / HydroCap</th><th class="us">Lumora Core</th></tr></thead>
+      <tbody>
+        <tr><td>Works with your existing bottle</td><td class="n">No</td><td>Claims wide‑mouth, fit complaints</td><td class="us y">Exact collar per brand</td></tr>
+        <tr><td>Drop‑in mode</td><td class="n">No</td><td class="n">No</td><td class="us y">Yes</td></tr>
+        <tr><td>Charging port to leak or corrode</td><td>USB‑C</td><td>USB</td><td class="us y">None (wireless)</td></tr>
+        <tr><td>Checks its own UV output</td><td>Not advertised</td><td>Not advertised</td><td class="us y">Built‑in UV sensor</td></tr>
+        <tr><td>Shuts off if exposed (eye safety)</td><td>In‑cap design</td><td>In‑cap design</td><td class="us y">Lid + water sensing interlock</td></tr>
+        <tr><td>Price to add UV</td><td>~$100+ (new bottle)</td><td>~$40–60</td><td class="us y">$69 kit · $59 founders</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">Competitor prices are rough market ranges. Check current listings before you put them in front of investors.</p>
+</section>
+
+<!-- 3. Design -->
+<section>
+  <span class="eyebrow">Part 3 · The design</span>
+  <h2>One Core, three docks</h2>
+  <p>All the electronics go in one sealed puck. Everything else is a cheap plastic shell. That keeps us to one expensive SKU and lets us add a new bottle brand with a $15 molded collar instead of a new device.</p>
+
+  <figure>
+    <div class="frame">
+    <svg viewBox="0 0 900 380" role="img" aria-label="The Core docks three ways: into a brand-specific lid collar, into a weighted drop-in cage at the bottom of the bottle, and onto a wireless charging pad.">
+      <defs><marker id="ah3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="f-muted"/></marker></defs>
+      <!-- center core -->
+      <ellipse cx="450" cy="66" rx="60" ry="16" class="f-surface s-line"/>
+      <path d="M390 66 v16 a60 16 0 0 0 120 0 v-16" class="s-line"/>
+      <ellipse cx="450" cy="66" rx="30" ry="8" class="f-uvsoft"/>
+      <text x="450" y="30" text-anchor="middle" class="tb">Lumora Core</text>
+
+      <!-- arrows -->
+      <path d="M400 96 L170 160" class="s-thin" marker-end="url(#ah3)"/>
+      <text x="252" y="118" class="tm">clicks into</text>
+      <path d="M450 102 L450 160" class="s-thin" marker-end="url(#ah3)"/>
+      <text x="458" y="136" class="tm">snaps into</text>
+      <path d="M500 96 L730 160" class="s-thin" marker-end="url(#ah3)"/>
+      <text x="610" y="118" class="tm">sits on</text>
+
+      <!-- Dock A: Lid collar on bottle -->
+      <g>
+        <rect x="110" y="170" width="120" height="30" rx="6" class="f-surface s-line"/>
+        <path d="M118 176 h104 M118 184 h104 M118 192 h104" class="s-dash"/>
+        <ellipse cx="170" cy="200" rx="34" ry="6" class="f-uv"/>
+        <path d="M140 204 L112 330 L228 330 L200 204 z" class="beam"/>
+        <path d="M110 204 v120 a14 14 0 0 0 14 14 h92 a14 14 0 0 0 14 -14 v-120" class="s-line"/>
+        <rect x="111" y="240" width="118" height="97" class="f-water" opacity=".5"/>
+        <text x="170" y="364" text-anchor="middle" class="tb">A · Brand collar</text>
+        <text x="245" y="184" class="tm">thread matched</text>
+        <text x="245" y="197" class="tm">to one brand</text>
+        <text x="245" y="225" class="tm">magnet tells Core</text>
+        <text x="245" y="238" class="tm">lid is closed</text>
+      </g>
+
+      <!-- Dock B: drop cage -->
+      <g>
+        <path d="M390 180 v144 a14 14 0 0 0 14 14 h92 a14 14 0 0 0 14 -14 v-144" class="s-line"/>
+        <rect x="391" y="210" width="118" height="127" class="f-water" opacity=".5"/>
+        <path d="M430 306 L400 214 L500 214 L470 306 z" class="beam"/>
+        <rect x="414" y="308" width="72" height="22" rx="4" class="f-surface s-line"/>
+        <ellipse cx="450" cy="308" rx="22" ry="4" class="f-uv"/>
+        <path d="M414 330 h72" class="s-line" stroke-width="3"/>
+        <text x="450" y="364" text-anchor="middle" class="tb">B · Drop‑in tablet</text>
+        <text x="524" y="300" class="tm">weighted cage</text>
+        <text x="524" y="313" class="tm">keeps it face‑up</text>
+        <text x="524" y="236" class="tm">water sensor</text>
+        <text x="524" y="249" class="tm">arms the LEDs</text>
+      </g>
+
+      <!-- Dock C: charger -->
+      <g>
+        <ellipse cx="730" cy="300" rx="80" ry="20" class="f-steel"/>
+        <ellipse cx="730" cy="290" rx="80" ry="20" class="f-surface s-line"/>
+        <ellipse cx="730" cy="290" rx="40" ry="10" class="s-dash"/>
+        <ellipse cx="730" cy="252" rx="50" ry="13" class="f-surface s-line"/>
+        <path d="M680 252 v12 a50 13 0 0 0 100 0 v-12" class="s-line"/>
+        <text x="730" y="364" text-anchor="middle" class="tb">C · Wireless pad</text>
+        <text x="730" y="200" text-anchor="middle" class="tm">Qi charging, fully sealed</text>
+        <text x="730" y="214" text-anchor="middle" class="tm">runs a full cycle while charging</text>
+      </g>
+    </svg>
+    </div>
+    <figcaption>All three docks are injection‑molded plastic without electronics. The collar's magnet and the cage's water sensing are how the Core knows when it's safe to switch on.</figcaption>
+  </figure>
+
+  <div class="two">
+    <figure>
+      <div class="frame">
+      <svg viewBox="0 0 520 340" role="img" aria-label="Exploded stack of the Lumora Core: top quartz window with two UV-C LEDs, sensor board, battery, bottom LEDs with Qi coil ring, all in a sealed stainless shell.">
+        <defs><marker id="ah4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="f-muted"/></marker></defs>
+        <path d="M120 34 L90 4 L250 4 L220 34 z" class="beam"/>
+        <rect x="110" y="34" width="120" height="8" rx="2" class="f-uvsoft s-thin"/>
+        <rect x="134" y="50" width="20" height="10" rx="2" class="f-uv"/><rect x="186" y="50" width="20" height="10" rx="2" class="f-uv"/>
+        <rect x="80" y="72" width="180" height="14" rx="2" class="f-surface s-line"/>
+        <rect x="100" y="64" width="14" height="8" class="f-ink"/><rect x="150" y="64" width="26" height="8" class="f-ink"/><rect x="226" y="64" width="12" height="8" class="f-ink"/>
+        <rect x="90" y="100" width="160" height="34" rx="6" class="f-steel"/>
+        <rect x="80" y="148" width="180" height="14" rx="2" class="f-surface s-line"/>
+        <rect x="134" y="168" width="20" height="10" rx="2" class="f-uv"/><rect x="186" y="168" width="20" height="10" rx="2" class="f-uv"/>
+        <ellipse cx="170" cy="192" rx="88" ry="8" class="s-dash"/>
+        <rect x="110" y="204" width="120" height="8" rx="2" class="f-uvsoft s-thin"/>
+        <path d="M120 212 L90 250 L250 250 L220 212 z" class="beam"/>
+        <path d="M60 30 v196 a10 10 0 0 0 10 10 h200 a10 10 0 0 0 10 -10 v-196" class="s-line" stroke-dasharray="2 3"/>
+        <g>
+          <line x1="300" y1="38" x2="234" y2="38" class="s-thin" marker-end="url(#ah4)"/><text x="306" y="42" class="t">Quartz window (top)</text>
+          <line x1="300" y1="56" x2="210" y2="56" class="s-thin" marker-end="url(#ah4)"/><text x="306" y="60" class="t">2 × UV‑C LEDs, 275 nm</text>
+          <line x1="300" y1="78" x2="264" y2="78" class="s-thin" marker-end="url(#ah4)"/><text x="306" y="82" class="t">MCU + BLE · driver · IMU</text>
+          <text x="306" y="96" class="tm">UV photodiode, hall, water sense</text>
+          <line x1="300" y1="117" x2="254" y2="117" class="s-thin" marker-end="url(#ah4)"/><text x="306" y="121" class="t">~400 mAh Li‑ion, protected</text>
+          <line x1="300" y1="173" x2="210" y2="173" class="s-thin" marker-end="url(#ah4)"/><text x="306" y="177" class="t">2 × UV‑C LEDs (bottom)</text>
+          <line x1="300" y1="192" x2="260" y2="192" class="s-thin" marker-end="url(#ah4)"/><text x="306" y="196" class="t">Qi receiver coil ring</text>
+          <line x1="300" y1="226" x2="282" y2="226" class="s-thin" marker-end="url(#ah4)"/><text x="306" y="230" class="t">316 stainless shell, IP68</text>
+        </g>
+        <text x="60" y="290" class="tb">Why two faces</text>
+        <text x="60" y="308" class="tm">Lid mode uses the bottom LEDs, tablet mode the top.</text>
+        <text x="60" y="323" class="tm">The IMU picks the face pointing into water.</text>
+      </svg>
+      </div>
+      <figcaption>Lumora Core, exploded. The UV photodiode measures each cycle's actual output, so the app can show “cycle verified” and warn you when the LEDs wear out.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="frame">
+      <svg viewBox="0 0 520 340" role="img" aria-label="Comparison of where UV light reaches in lid mode versus drop-in mode. Lid mode treats the neck, threads and water surface strongly. Drop-in mode treats the water column from below.">
+        <!-- lid mode -->
+        <text x="130" y="22" text-anchor="middle" class="tb">Lid mode</text>
+        <rect x="80" y="34" width="100" height="22" rx="5" class="f-surface s-line"/>
+        <ellipse cx="130" cy="56" rx="26" ry="4" class="f-uv"/>
+        <path d="M108 60 L72 290 L188 290 L152 60 z" class="beam"/>
+        <path d="M118 60 L100 140 L160 140 L142 60 z" class="beam2"/>
+        <path d="M72 60 v220 a12 12 0 0 0 12 12 h92 a12 12 0 0 0 12 -12 v-220" class="s-line"/>
+        <rect x="73" y="110" width="114" height="181" class="f-water" opacity=".45"/>
+        <text x="130" y="318" text-anchor="middle" class="tm">best: threads, neck, mouth</text>
+        <text x="130" y="332" text-anchor="middle" class="tm">weakest at the bottom</text>
+        <!-- drop mode -->
+        <text x="390" y="22" text-anchor="middle" class="tb">Drop‑in mode</text>
+        <rect x="340" y="34" width="100" height="22" rx="5" class="f-surface s-line"/>
+        <path d="M368 266 L332 70 L448 70 L412 266 z" class="beam"/>
+        <path d="M378 266 L360 190 L420 190 L402 266 z" class="beam2"/>
+        <path d="M332 60 v220 a12 12 0 0 0 12 12 h92 a12 12 0 0 0 12 -12 v-220" class="s-line"/>
+        <rect x="333" y="110" width="114" height="181" class="f-water" opacity=".45"/>
+        <rect x="360" y="268" width="60" height="16" rx="4" class="f-surface s-line"/>
+        <ellipse cx="390" cy="268" rx="18" ry="3" class="f-uv"/>
+        <text x="390" y="318" text-anchor="middle" class="tm">best: the water itself</text>
+        <text x="390" y="332" text-anchor="middle" class="tm">doesn't reach the threads</text>
+        <line x1="260" y1="40" x2="260" y2="330" class="s-dash"/>
+      </svg>
+      </div>
+      <figcaption>The two modes treat different parts of the bottle. Lid mode cleans the mouth and threads where the funk lives. Drop‑in treats the water you're about to drink. Darker violet means a higher dose; UV fades with distance.</figcaption>
+    </figure>
+  </div>
+
+  <h3 style="margin-top:8px">Launch collar lineup</h3>
+  <p class="note">Each brand gets a collar measured against the real bottle, not a “fits most” guess. We'd tool these in waves, starting with the most popular bottles.</p>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>Wave</th><th>Bottle family</th><th>Why first</th><th>Collar style</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">1</td><td>Stanley Quencher / IceFlow</td><td>Huge installed base, younger buyers</td><td>Replacement lid top, straw‑safe</td></tr>
+        <tr><td class="mono">1</td><td>Owala FreeSip</td><td>Fastest‑growing, loyal fans</td><td>Replacement lid body</td></tr>
+        <tr><td class="mono">1</td><td>Hydro Flask Wide Mouth</td><td>Classic screw cap, easiest to engineer</td><td>Screw cap</td></tr>
+        <tr><td class="mono">2</td><td>Yeti Rambler</td><td>Premium buyer, outdoor use</td><td>Screw cap</td></tr>
+        <tr><td class="mono">2</td><td>Nalgene 63 mm wide mouth</td><td>Hikers, travel, untreated water</td><td>Screw cap</td></tr>
+        <tr><td class="mono">3</td><td>Wide‑mouth glass and other brands</td><td>Drop‑in cage covers these first (the Ø44 mm Core needs a wide mouth)</td><td>Cage only</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 4. Why better -->
+<section>
+  <span class="eyebrow">Part 4 · Why it beats LARQ</span>
+  <h2>Six reasons a buyer switches</h2>
+  <div class="wins">
+    <div class="win"><h3>Keep your bottle</h3><p>No new $100 bottle. That's a cheaper buy and an easy sustainability story: less stuff, same bottle.</p></div>
+    <div class="win"><h3>Two modes in one</h3><p>Clean the cap and neck when you're commuting. Drop it in to treat refills from a tap you don't trust when you travel.</p></div>
+    <div class="win"><h3>No port to fail</h3><p>Wireless charging means a fully sealed shell. No USB port collecting gunk or letting water in.</p></div>
+    <div class="win"><h3>Proof it worked</h3><p>The UV sensor confirms each cycle and warns when output drops, so buyers aren't left trusting a light they can't see.</p></div>
+    <div class="win"><h3>Safe by design</h3><p>The LEDs won't fire unless the lid is closed or the Core is under water. No UV‑C in anyone's eyes.</p></div>
+    <div class="win"><h3>Cheap to grow</h3><p>A new brand is a $15 collar, not a new device. Bottle brands can sell “UV‑ready” lids under licence.</p></div>
+  </div>
+</section>
+
+<!-- 5. Economics -->
+<section>
+  <span class="eyebrow">Part 5 · Unit economics (estimate)</span>
+  <h2>What a Core costs to build</h2>
+  <p>A rough bill of materials at about 10,000 units. Treat these as planning numbers until a contract manufacturer quotes the real design.</p>
+  <div class="two">
+    <div class="tbl">
+      <table style="min-width:0">
+        <thead><tr><th>Part</th><th class="num">Est. cost</th></tr></thead>
+        <tbody>
+          <tr><td>4 × UV‑C LEDs (270–280 nm)</td><td class="num">$4.80</td></tr>
+          <tr><td>MCU with BLE + LED driver</td><td class="num">$2.20</td></tr>
+          <tr><td>Li‑ion cell + protection</td><td class="num">$1.80</td></tr>
+          <tr><td>Qi receiver coil + IC</td><td class="num">$1.60</td></tr>
+          <tr><td>2 × quartz windows</td><td class="num">$1.40</td></tr>
+          <tr><td>Sensors (UV, hall, water, IMU)</td><td class="num">$1.10</td></tr>
+          <tr><td>Stainless shell + silicone seal</td><td class="num">$2.20</td></tr>
+          <tr><td>PCB, assembly, test</td><td class="num">$2.40</td></tr>
+          <tr><td>Packaging</td><td class="num">$1.00</td></tr>
+        </tbody>
+        <tfoot><tr><td>Core, landed</td><td class="num">≈ $18.50</td></tr></tfoot>
+      </table>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px;min-width:0">
+      <dl class="spec">
+        <dt>Starter Kit</dt><dd>Core + 1 collar + drop‑in cage, $69 ($59 for founding waitlist members)</dd>
+        <dt>Kit landed</dt><dd>≈ $26 (Core ≈ $22 with freight and duty, collar $2.20, cage $1.80)</dd>
+        <dt>Gross margin</dt><dd>~62% at $69, ~56% at $59, selling direct</dd>
+        <dt>Extra collar</dt><dd>$15 (≈ $2.20 landed, ~85% margin)</dd>
+        <dt>Charging</dt><dd>Any Qi pad. A Lumora dock is optional, so it isn't in the kit cost.</dd>
+        <dt>Wholesale</dt><dd>~25% margin at today's costs. Wait until volume brings the Core under $18 landed.</dd>
+        <dt>Repeat revenue</dt><dd>A new collar every time a customer buys a new bottle</dd>
+      </dl>
+      <p class="note">Unknowns that move these numbers: certification testing ($30–80k one‑off), tooling for each collar ($8–20k per brand), and returns on a first‑generation device.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6. Risks -->
+<section>
+  <span class="eyebrow">Part 6 · Before you build</span>
+  <h2>Hard problems to solve first</h2>
+  <p>The Sharks will ask about these. Having an answer for each one is what makes you look like a founder rather than an inventor.</p>
+  <div class="risks">
+    <div class="risk"><span class="lvl hi">Legal</span><h3>Patents</h3><p>LARQ and HydroCap (US 11,214,499) hold patents on UV bottle caps. Pay a patent attorney for a freedom‑to‑operate search before tooling, and file your own provisional on the dual‑face Core and dock system.</p></div>
+    <div class="risk"><span class="lvl hi">Regulatory</span><h3>Germ‑killing claims</h3><p>In the US, UV devices that claim to kill germs are “pesticidal devices” under EPA rules. Every “99.99%” claim needs lab testing to back it (FTC). Budget for an accredited lab.</p></div>
+    <div class="risk"><span class="lvl hi">Safety</span><h3>A battery in your water</h3><p>The sealed cell needs UN38.3 transport testing and a shell that survives drops and heat. The Core is sized above choking-hazard limits, but don't market it to small children.</p></div>
+    <div class="risk"><span class="lvl md">Physics</span><h3>Dose in real bottles</h3><p>UV drops off with distance and cloudy drinks. Test dose at the bottom of a 40 oz Stanley, not just a 500 ml bottle, and only claim plain water.</p></div>
+    <div class="risk"><span class="lvl md">Materials</span><h3>UV‑C degrades plastic</h3><p>Collars and cages need UV‑stable materials (or a stainless liner) near the LEDs, or they'll yellow and crack within months.</p></div>
+    <div class="risk"><span class="lvl md">Brand</span><h3>Using brand names</h3><p>“Fits Hydro Flask® Wide Mouth” is generally OK. Logos, look‑alike styling or implied partnership is not. Get a lawyer to sign off on the packaging.</p></div>
+  </div>
+</section>
+
+<!-- 7. Pitch -->
+<section>
+  <span class="eyebrow">Part 7 · Shark Tank</span>
+  <h2>The 90‑second pitch</h2>
+  <div class="script">
+    <div class="beat"><span class="time">0:00</span><div><p>Sharks, raise your hand if you own a Stanley, a Yeti or a Hydro Flask. Now keep it up if you've ever sniffed the lid and regretted it.</p><p class="stage">Hold up a well‑used bottle.</p></div></div>
+    <div class="beat"><span class="time">0:15</span><div><p>UV‑C self‑cleaning bottles exist, and they're great. But they cost over a hundred dollars, and you have to throw away the bottle you love to get one.</p></div></div>
+    <div class="beat"><span class="time">0:30</span><div><p>This is Lumora Core. It's the same UV‑C tech, in a puck that fits the bottle you already own. Click it into a Lumora lid made for your brand, or drop it straight in like a tablet.</p><p class="stage">Demo: click the Core into a Stanley lid, then drop a second one into a clear glass bottle. Have the UV lab result card ready.</p></div></div>
+    <div class="beat"><span class="time">0:55</span><div><p>It's fully sealed with wireless charging, it verifies every cycle, and it only turns on when it's safe. One Core, and a $15 lid for every bottle you'll ever buy.</p></div></div>
+    <div class="beat"><span class="time">1:10</span><div><p>We're asking for <strong>$[amount] for [x]%</strong> to tool our first three brand lids and fund certification. Who wants to help clean up every water bottle in America?</p></div></div>
+  </div>
+
+  <h3>Questions to rehearse</h3>
+  <div class="qa">
+    <div><h3>“What are your sales?”</h3><p>The first thing they'll ask. Before applying, get real numbers from a Kickstarter, a pre‑order page or a pilot run. No traction is the most common reason a deal dies.</p></div>
+    <div><h3>“Can't LARQ just do this?”</h3><p>They could, but selling lids for rival bottles works against selling their own bottles. Your answer is speed, the dock system patent, and brand partnerships.</p></div>
+    <div><h3>“Is it proven to work?”</h3><p>Bring an independent lab report with log reduction on E. coli in a real third‑party bottle, in both modes.</p></div>
+    <div><h3>“What stops a knock‑off?”</h3><p>Your patent filings, the brand‑specific fit data, and licensing deals with the bottle brands themselves.</p></div>
+    <div><h3>“Why will Stanley allow it?”</h3><p>Pitch them a licensed “UV‑ready” lid that they sell, with you earning a royalty. That's the shark‑sized upside.</p></div>
+    <div><h3>“How did you value it?”</h3><p>Base it on revenue or a signed pre‑order or retail commitment, never on the idea. Know your customer acquisition cost and margin by heart.</p></div>
+  </div>
+</section>
+
+<!-- 8. Next -->
+<section>
+  <span class="eyebrow">Part 8 · Path to the Tank</span>
+  <h2>What to do next, in order</h2>
+  <ol class="steps">
+    <li>Book a patent attorney for a freedom‑to‑operate search and a provisional patent filing (about 2–4 weeks).</li>
+    <li>Have a product design firm build a looks‑like prototype and a works‑like prototype using off‑the‑shelf UV‑C LEDs (about 6–10 weeks).</li>
+    <li>Run an independent lab test of germ reduction in both modes using real Stanley and Hydro Flask bottles.</li>
+    <li>Launch a pre‑order or crowdfunding campaign with one collar brand to prove demand and get the sales numbers.</li>
+    <li>Get quotes from a contract manufacturer and start certification (UV safety, battery transport, FCC, EPA establishment).</li>
+    <li>Apply to Shark Tank with real sales, the lab report and a live demo.</li>
+  </ol>
+</section>
+
+<footer class="sources">
+  <span class="eyebrow">Sources</span>
+  <a href="https://support.livelarq.com/hc/en-us/articles/36700817311771-PureVis-technology">LARQ support: PureVis technology</a>
+  <a href="https://www.livelarq.com/support/larq-bottle-purevis">LARQ Bottle PureVis FAQ</a>
+  <a href="https://gulfnews.com/best-buys/home-and-kitchen/larq-self-cleaning-bottle-review-uv-c-helps-keep-water-fresh-but-it-does-not-replace-washing-1.500668141">Gulf News: LARQ self‑cleaning bottle review</a>
+  <a href="https://appleinsider.com/articles/25/09/16/larq-purevis-2-review-a-smart-water-bottle-that-makes-hydration-easier">AppleInsider: LARQ PureVis 2 review</a>
+  <a href="https://aio.lv/en/product--larq-bweg068a--11685923.md">aio.lv: PureVis 2 listing (battery, price)</a>
+  <a href="https://www.stacksocial.com/sales/klear-uvc-sterilizing-cap-32oz-water-bottle?aid=a-o5sjdo57">KLEAR UVC cap listing and reviews</a>
+  <a href="https://www.shopperapproved.com/reviews/WAATR.com/product/HydroCap+-+Cap+only/77328475">HydroCap reviews</a>
+  <a href="https://patents.justia.com/patent/11214499">US 11,214,499: water sterilization cap</a>
+  <p class="note" style="margin-top:8px">Cost estimates, the Core design and the pitch are concept work, not quotes or verified test results.</p>
+</footer>
+
+</div>

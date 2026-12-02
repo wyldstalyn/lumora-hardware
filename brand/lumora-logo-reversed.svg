@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 120" width="420" height="120" role="img" aria-label="Lumora logo, reversed">
+  <circle cx="60" cy="60" r="46" fill="none" stroke="#EEF1F5" stroke-width="9"/>
+  <circle cx="60" cy="60" r="19" fill="#A48BFF"/>
+  <path d="M 24 30 A 46 46 0 0 1 60 14" fill="none" stroke="#A48BFF" stroke-width="9" stroke-linecap="round"/>
+  <text x="128" y="80" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif" font-weight="800" font-size="62" letter-spacing="1" fill="#EEF1F5">lumora</text>
+</svg>

@@ -1,0 +1,477 @@
+<title>Lumora</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Lumora Core: a UV-C puck that drops into, or clicks onto, the water bottle you already own. Join the waitlist.">
+<link rel="icon" href="brand/lumora-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: full-bleed bands (hero, modes, fit, price, waitlist, faq), each with a 1120px inner column. */
+:root{
+  --bg:#EEF1F5; --band:#E3E8F0; --surface:#FBFCFE; --ink:#141A2B; --muted:#4F5A72; --line:#CBD2DE;
+  --uv:#6A3DF0; --uv-ink:#F6F3FF; --halo:#E6DEFF; --mist:#CFE3F2; --steel:#A9B3C4; --ok:#1F8A5B; --err:#B3261E;
+  --display:"Archivo","Helvetica Neue",Arial,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E1220; --band:#121831; --surface:#182038; --ink:#E9ECF4; --muted:#9EA8BF; --line:#2B3450;
+  --uv:#A48BFF; --uv-ink:#120C2E; --halo:#2A2350; --mist:#1C3146; --steel:#5A6680; --ok:#4CC48C; --err:#F2B8B5; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E1220; --band:#121831; --surface:#182038; --ink:#E9ECF4; --muted:#9EA8BF; --line:#2B3450;
+  --uv:#A48BFF; --uv-ink:#120C2E; --halo:#2A2350; --mist:#1C3146; --steel:#5A6680; --ok:#4CC48C; --err:#F2B8B5; color-scheme:dark}
+
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.6}
+.in{max-width:1120px;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+.band{padding-block:88px}
+.band.alt{background:var(--band)}
+h1,h2,h3{font-family:var(--display);line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(2.6rem,6.4vw,4.8rem);font-weight:800;font-stretch:118%;letter-spacing:-.015em}
+h2{font-size:clamp(1.8rem,3.6vw,2.7rem);font-weight:800;font-stretch:112%}
+h3{font-size:1.2rem;font-weight:700;font-stretch:105%}
+p{margin:0;max-width:62ch}
+.eyebrow{font-family:var(--mono);font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--uv)}
+.lede{font-size:1.22rem;color:var(--muted)}
+.muted{color:var(--muted)}
+.stack{display:flex;flex-direction:column;gap:18px}
+
+/* nav */
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .in{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:12px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:800;font-stretch:118%;font-size:1.45rem;color:var(--ink);text-decoration:none}
+.brand svg{width:30px;height:30px}
+.navlinks{display:flex;align-items:center;gap:22px}
+.navlinks a{color:var(--muted);text-decoration:none;font-size:.95rem}
+.navlinks a:hover{color:var(--ink)}
+@media (max-width:640px){.navlinks a.hide-sm{display:none}}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--uv);color:var(--uv-ink);border:none;border-radius:999px;padding:12px 22px;font:600 1rem var(--body);cursor:pointer;text-decoration:none}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,button:focus-visible{outline:2.5px solid var(--uv);outline-offset:2px}
+.btn[disabled]{opacity:.55;cursor:default}
+
+/* hero */
+.hero{padding-block:56px 72px}
+.hero .in{display:grid;grid-template-columns:1fr 1.05fr;gap:40px;align-items:center}
+.hero .copy{display:flex;flex-direction:column;gap:22px;min-width:0}
+.cta-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.price-tag{font-family:var(--mono);font-size:.9rem;color:var(--muted)}
+.price-tag b{color:var(--ink)}
+@media (max-width:860px){.hero .in{grid-template-columns:1fr}}
+
+.viewer{position:relative;background:radial-gradient(circle at 50% 42%,var(--halo),transparent 62%);border-radius:20px;aspect-ratio:1/1;max-width:100%;min-width:0}
+.viewer canvas{display:block;width:100%!important;height:100%!important;border-radius:20px;cursor:grab}
+.viewer .fallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.viewer .fallback svg{width:62%;height:auto}
+.modes{position:absolute;left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.modes button{font:500 .85rem var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer}
+.modes button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.viewer .hint{position:absolute;top:12px;right:14px;font-family:var(--mono);font-size:.72rem;color:var(--muted)}
+
+/* two modes */
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:36px}
+.duo > div{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:28px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.duo svg{width:100%;max-width:260px;height:auto;align-self:center;color:var(--ink)}
+@media (max-width:720px){.duo{grid-template-columns:1fr}}
+.s-line{stroke:currentColor;fill:none;stroke-width:3}
+.f-uv{fill:var(--uv)} .f-beam{fill:var(--uv);opacity:.2} .f-water{fill:var(--mist)} .f-surf{fill:var(--surface)}
+
+.feat{display:grid;grid-template-columns:repeat(4,1fr);gap:28px;margin-top:44px}
+.feat div{display:flex;flex-direction:column;gap:6px;border-top:2px solid var(--uv);padding-top:14px}
+.feat p{font-size:.95rem;color:var(--muted)}
+@media (max-width:860px){.feat{grid-template-columns:1fr 1fr}}
+@media (max-width:480px){.feat{grid-template-columns:1fr}}
+
+/* fit list */
+.fits{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:32px}
+.fit{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.fit span{font-family:var(--mono);font-size:.72rem;padding:3px 8px;border-radius:4px;background:var(--halo);color:var(--uv);white-space:nowrap}
+@media (max-width:860px){.fits{grid-template-columns:1fr 1fr}}
+@media (max-width:520px){.fits{grid-template-columns:1fr}}
+
+/* price */
+.price{display:grid;grid-template-columns:1.1fr 1fr;gap:40px;align-items:center}
+@media (max-width:860px){.price{grid-template-columns:1fr}}
+.kit{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:32px;display:flex;flex-direction:column;gap:16px}
+.kit .amt{font-family:var(--display);font-weight:800;font-stretch:118%;font-size:4rem;line-height:1}
+.kit .amt small{font-size:1.1rem;font-weight:600;color:var(--muted);font-stretch:100%}
+.kit ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:4px}
+.vs{display:flex;flex-direction:column;gap:14px}
+.bar{display:grid;grid-template-columns:150px 1fr auto;gap:12px;align-items:center;font-size:.95rem}
+.bar .track{height:14px;border-radius:7px;background:var(--line);overflow:hidden}
+.bar .fill{height:100%;border-radius:7px;background:var(--steel)}
+.bar.us .fill{background:var(--uv)}
+.bar .v{font-family:var(--mono);font-variant-numeric:tabular-nums}
+@media (max-width:480px){.bar{grid-template-columns:1fr auto}.bar .track{grid-column:1 / -1;grid-row:2}}
+
+/* waitlist */
+.wl{display:grid;grid-template-columns:1fr 1.1fr;gap:40px;align-items:start}
+@media (max-width:860px){.wl{grid-template-columns:1fr}}
+form{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:28px;display:flex;flex-direction:column;gap:16px}
+label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:.95rem}
+input,select{font:400 1rem var(--body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px;width:100%;box-sizing:border-box}
+fieldset{border:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+legend{font-weight:600;font-size:.95rem;padding:0;margin-bottom:6px}
+.radios{display:flex;flex-wrap:wrap;gap:8px}
+.radios label{flex-direction:row;align-items:center;gap:8px;font-weight:500;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:7px 14px;cursor:pointer}
+.radios input{width:auto;margin:0;accent-color:var(--uv)}
+.consent{flex-direction:row;align-items:flex-start;gap:10px;font-weight:400;font-size:.88rem;color:var(--muted)}
+.consent input{width:auto;margin-top:4px;accent-color:var(--uv)}
+.status{font-size:.95rem;min-height:1.5em}
+.status.ok{color:var(--ok)} .status.err{color:var(--err)}
+.joined{background:var(--halo);border-radius:20px;padding:28px;display:flex;flex-direction:column;gap:10px}
+
+/* faq */
+.faq{display:grid;grid-template-columns:1fr 1fr;gap:28px 48px;margin-top:32px}
+@media (max-width:760px){.faq{grid-template-columns:1fr}}
+.faq div{display:flex;flex-direction:column;gap:6px}
+.faq p{color:var(--muted);font-size:.97rem}
+
+footer{border-top:1px solid var(--line);padding-block:36px 48px}
+footer .in{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;align-items:flex-start}
+footer p{font-size:.85rem;color:var(--muted);max-width:70ch}
+footer a{color:var(--uv)}
+@media (prefers-reduced-motion: reduce){*{scroll-behavior:auto!important}}
+</style>
+
+<nav>
+  <div class="in">
+    <a class="brand" href="#top" aria-label="Lumora home">
+      <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="46" fill="none" stroke="currentColor" stroke-width="10"/><circle cx="60" cy="60" r="19" class="f-uv"/><path d="M 24 30 A 46 46 0 0 1 60 14" fill="none" stroke="var(--uv)" stroke-width="10" stroke-linecap="round"/></svg>
+      lumora
+    </a>
+    <div class="navlinks">
+      <a class="hide-sm" href="#how">How it works</a>
+      <a class="hide-sm" href="#price">Price</a>
+      <a class="hide-sm" id="nav-gh" href="#open">Design files</a>
+      <a class="btn" href="#waitlist">Join the waitlist</a>
+    </div>
+  </div>
+</nav>
+
+<main id="top">
+<section class="hero">
+  <div class="in">
+    <div class="copy">
+      <span class="eyebrow">UV‑C for the bottle you already own</span>
+      <h1>Keep your bottle. Lose the funk.</h1>
+      <p class="lede">Lumora Core is a sealed UV‑C puck. Click it into a lid made for your Stanley, Owala, Hydro Flask, Yeti or Nalgene, or drop it straight in. It cleans every two hours by itself.</p>
+      <div class="cta-row">
+        <a class="btn" href="#waitlist">Join the waitlist</a>
+        <a class="btn ghost" href="#how">See how it works</a>
+      </div>
+      <p class="price-tag">Estimated <b>$69</b> Starter Kit · <b>$59</b> for founding members</p>
+    </div>
+    <div class="viewer" id="viewer" aria-label="Interactive 3D model of the Lumora Core. Drag to rotate.">
+      <div class="fallback" id="viewer-fallback">
+        <svg viewBox="0 0 200 200" role="img" aria-label="Lumora Core seen from above"><circle cx="100" cy="100" r="78" fill="none" stroke="var(--steel)" stroke-width="18"/><circle cx="100" cy="100" r="32" class="f-uv"/><path d="M 40 50 A 78 78 0 0 1 100 22" fill="none" stroke="var(--uv)" stroke-width="18" stroke-linecap="round"/></svg>
+      </div>
+      <span class="hint">drag to rotate · concept model</span>
+      <div class="modes" role="group" aria-label="Show the Core in">
+        <button type="button" data-mode="lid" aria-pressed="true">Lid mode</button>
+        <button type="button" data-mode="drop" aria-pressed="false">Drop‑in</button>
+        <button type="button" data-mode="core" aria-pressed="false">Core</button>
+        <button type="button" data-mode="pad" aria-pressed="false">Charging</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="how">
+  <div class="in">
+    <div class="stack">
+      <span class="eyebrow">How it works</span>
+      <h2>One Core. Two ways to clean.</h2>
+      <p class="lede">The Core has UV‑C LEDs behind quartz windows on both faces, so it works whichever way up it lands.</p>
+    </div>
+    <div class="duo">
+      <div>
+        <svg viewBox="0 0 260 230" role="img" aria-label="Lid mode: light shines down from the lid into the bottle"><path d="M110 58 L66 222 L194 222 L150 58 Z" class="f-beam"/><rect x="70" y="14" width="120" height="40" rx="9" class="f-surf s-line"/><ellipse cx="130" cy="54" rx="34" ry="6" class="f-uv"/><path d="M70 58 V212 a12 12 0 0 0 12 12 H178 a12 12 0 0 0 12 -12 V58" class="s-line"/><rect x="72" y="104" width="116" height="118" class="f-water" opacity=".6"/></svg>
+        <h3>Click it on</h3>
+        <p class="muted">Snap the Core into a Lumora lid made for your bottle. It cleans the lid, threads and water surface, where the smell starts.</p>
+      </div>
+      <div>
+        <svg viewBox="0 0 260 230" role="img" aria-label="Drop-in mode: light shines up from the bottom of the bottle"><path d="M110 196 L72 56 L188 56 L150 196 Z" class="f-beam"/><rect x="70" y="14" width="120" height="26" rx="7" class="f-surf s-line"/><path d="M70 44 V212 a12 12 0 0 0 12 12 H178 a12 12 0 0 0 12 -12 V44" class="s-line"/><rect x="72" y="104" width="116" height="118" class="f-water" opacity=".6"/><rect x="96" y="198" width="68" height="22" rx="5" class="f-surf s-line"/><ellipse cx="130" cy="198" rx="20" ry="4" class="f-uv"/></svg>
+        <h3>Drop it in</h3>
+        <p class="muted">Put the Core in its cage and drop it into any wide‑mouth bottle, glass included. It treats the water you're about to drink.</p>
+      </div>
+    </div>
+    <div class="feat">
+      <div><h3>Sealed shut</h3><p>No charging port to leak or collect gunk. Charges wirelessly on any Qi pad.</p></div>
+      <div><h3>Safe by design</h3><p>The light only turns on when a lid is closed or the Core is under water.</p></div>
+      <div><h3>Checks itself</h3><p>A built‑in sensor confirms every cycle and tells you when the LEDs wear out.</p></div>
+      <div><h3>Weeks per charge</h3><p>Designed for 2–3 weeks on the automatic two‑hour schedule.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="fit">
+  <div class="in">
+    <div class="stack">
+      <span class="eyebrow">Fits</span>
+      <h2>Lids made for the bottles people actually carry</h2>
+      <p class="lede">Not one cap that sort of fits everything. Each Lumora lid is measured against the real bottle. Tell us yours when you join, and we'll build those first.</p>
+    </div>
+    <div class="fits">
+      <div class="fit"><b>Stanley Quencher</b><span>first wave</span></div>
+      <div class="fit"><b>Owala FreeSip</b><span>first wave</span></div>
+      <div class="fit"><b>Hydro Flask Wide Mouth</b><span>first wave</span></div>
+      <div class="fit"><b>Yeti Rambler</b><span>second wave</span></div>
+      <div class="fit"><b>Nalgene Wide Mouth</b><span>second wave</span></div>
+      <div class="fit"><b>Any wide‑mouth bottle</b><span>drop‑in</span></div>
+    </div>
+    <p class="muted" style="margin-top:16px;font-size:.85rem">Brand names identify which bottles our lids are made to fit. Lumora isn't affiliated with or endorsed by these brands.</p>
+  </div>
+</section>
+
+<section class="band alt" id="price">
+  <div class="in price">
+    <div class="kit">
+      <span class="eyebrow">Starter Kit · estimated price</span>
+      <div class="amt">$69 <small>founding members $59</small></div>
+      <ul>
+        <li>Lumora Core</li>
+        <li>One lid made for your bottle</li>
+        <li>Drop‑in cage</li>
+      </ul>
+      <p class="muted" style="font-size:.9rem">Extra lids about $15. Final price is set before launch; waitlist members get first access to the founding price.</p>
+    </div>
+    <div class="vs">
+      <span class="eyebrow">What it costs to add UV cleaning</span>
+      <h2>Keep your bottle and save about a third</h2>
+      <div class="bar"><b>New self‑cleaning bottle</b><div class="track"><div class="fill" style="width:100%"></div></div><span class="v">~$100+</span></div>
+      <div class="bar us"><b>Lumora Starter Kit</b><div class="track"><div class="fill" style="width:69%"></div></div><span class="v">$69</span></div>
+      <div class="bar us"><b>Founding price</b><div class="track"><div class="fill" style="width:59%"></div></div><span class="v">$59</span></div>
+      <p class="muted" style="font-size:.85rem">Comparison uses typical retail prices for UV self‑cleaning bottles, December 2026.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="waitlist">
+  <div class="in wl">
+    <div class="stack">
+      <span class="eyebrow">Waitlist</span>
+      <h2>Get the founding price</h2>
+      <p class="lede">Join free. No payment now. We'll email you when prototypes are tested and the first run opens, and your bottle choice decides which lids we make first.</p>
+      <p class="muted" style="font-size:.9rem">We only use your email for Lumora launch updates. Unsubscribe any time.</p>
+    </div>
+    <div id="wl-box">
+      <form id="wl-form" novalidate>
+        <label for="wl-email">Email
+          <input id="wl-email" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
+        </label>
+        <label for="wl-bottle">Your bottle
+          <select id="wl-bottle" name="bottle" required>
+            <option value="">Choose one</option>
+            <option>Stanley Quencher</option>
+            <option>Owala FreeSip</option>
+            <option>Hydro Flask Wide Mouth</option>
+            <option>Yeti Rambler</option>
+            <option>Nalgene Wide Mouth</option>
+            <option>Other wide‑mouth bottle</option>
+            <option>Narrow‑mouth bottle</option>
+          </select>
+        </label>
+        <fieldset>
+          <legend>Which mode interests you most?</legend>
+          <div class="radios">
+            <label for="wl-m1"><input id="wl-m1" type="radio" name="mode" value="lid" checked> Lid</label>
+            <label for="wl-m2"><input id="wl-m2" type="radio" name="mode" value="drop"> Drop‑in</label>
+            <label for="wl-m3"><input id="wl-m3" type="radio" name="mode" value="both"> Both</label>
+          </div>
+        </fieldset>
+        <label class="consent" for="wl-consent"><input id="wl-consent" type="checkbox" required> Email me about the Lumora launch.</label>
+        <button class="btn" type="submit" id="wl-submit">Join the waitlist</button>
+        <p class="status" id="wl-status" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="faq">
+  <div class="in">
+    <div class="stack"><span class="eyebrow">Questions</span><h2>Good to know</h2></div>
+    <div class="faq">
+      <div><h3>Does it purify water?</h3><p>No. UV‑C reduces bacteria on surfaces and in clear water. It doesn't filter out chemicals, metals or particles, and it isn't for untreated water sources.</p></div>
+      <div><h3>Is UV‑C light safe?</h3><p>UV‑C shouldn't shine in your eyes or on skin, so the Core only switches on when a lid is closed or it's under water.</p></div>
+      <div><h3>Do I still need to wash my bottle?</h3><p>Yes, now and then. Lumora keeps it fresh between washes. It doesn't replace soap.</p></div>
+      <div><h3>When does it ship?</h3><p>We're building and lab‑testing prototypes now. Waitlist members hear first when the first production run opens.</p></div>
+      <div><h3>Will it fit my bottle?</h3><p>Lids come in brand‑specific versions, starting with the most requested. The drop‑in cage fits any bottle with a wide mouth.</p></div>
+      <div><h3>How do I charge it?</h3><p>Set it on any Qi wireless charger, the same kind many phones use. A Lumora dock is optional.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="open">
+  <div class="in stack">
+    <span class="eyebrow">Built in the open</span>
+    <h2>See the design files</h2>
+    <p class="lede">Concept 3D models of the Core, lids, cage and charging dock, plus the brand kit.</p>
+    <div class="cta-row"><a class="btn ghost" id="gh-link" href="https://github.com/" target="_blank" rel="noopener">View on GitHub</a></div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="in">
+    <p><b>lumora</b> · Concept product in development. Prices, battery life and performance are design targets, not tested results. Germ‑reduction claims will be published with the independent lab tests behind them.</p>
+    <p>© 2026 Lumora</p>
+  </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+/* ---------- config ---------- */
+const REPO_URL = "";          // set to the public GitHub repo once it exists
+const WAITLIST_ENDPOINT = ""; // for the hosted site: a form service URL (Formspree, ConvertKit…)
+
+if (REPO_URL) { document.getElementById("gh-link").href = REPO_URL; document.getElementById("nav-gh").href = REPO_URL; }
+
+/* ---------- 3D viewer ---------- */
+(function viewer(){
+  const host = document.getElementById("viewer");
+  if (!window.THREE || !THREE.OrbitControls) return;
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({antialias:true, alpha:true}); } catch(e){ return; }
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(32, 1, 1, 2000);
+  camera.position.set(120, 95, 150);
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true; controls.enablePan = false; controls.minDistance = 90; controls.maxDistance = 320;
+  controls.autoRotate = !reduce; controls.autoRotateSpeed = 1.2;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8890a8, 0.9));
+  const key = new THREE.DirectionalLight(0xffffff, 0.9); key.position.set(80,160,120); scene.add(key);
+  const rim = new THREE.DirectionalLight(0xb8a6ff, 0.6); rim.position.set(-120,40,-100); scene.add(rim);
+
+  const css = getComputedStyle(document.documentElement);
+  const uv = new THREE.Color(css.getPropertyValue("--uv").trim() || "#6A3DF0");
+  const mats = {
+    steel: new THREE.MeshStandardMaterial({color:0xc4cad6, metalness:0.85, roughness:0.32}),
+    ink:   new THREE.MeshStandardMaterial({color:0x232a40, metalness:0.1, roughness:0.55}),
+    frost: new THREE.MeshStandardMaterial({color:0xe9edf4, metalness:0.0, roughness:0.7}),
+    glow:  new THREE.MeshBasicMaterial({color:uv, transparent:true, opacity:0.22, depthWrite:false, side:THREE.DoubleSide}),
+    dot:   new THREE.MeshBasicMaterial({color:uv})
+  };
+  const files = {core:"models/lumora-core.json", collar:"models/lumora-collar-63-400.json", cage:"models/lumora-drop-cage.json", pad:"models/lumora-charging-pad.json"};
+  const geos = {};
+  function loadMesh(url){
+    return fetch(url).then(r => { if (!r.ok) throw new Error(url); return r.json(); }).then(j => {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(j.positions, 3));
+      g.computeVertexNormals(); return g;
+    });
+  }
+  const group = new THREE.Group(); group.rotation.x = -Math.PI/2; scene.add(group);
+
+  function mesh(g, m, z){ const o = new THREE.Mesh(g, m); o.position.z = z||0; return o; }
+  function beam(z, dir){ // cone of "light": visualization only
+    const h = 70, g = new THREE.ConeGeometry(30, h, 48, 1, true);
+    const c = new THREE.Mesh(g, mats.glow); c.rotation.x = dir > 0 ? -Math.PI/2 : Math.PI/2; c.position.z = z + dir*h/2; return c;
+  }
+  function windowDot(z){ const d = new THREE.Mesh(new THREE.CircleGeometry(10.5, 48), mats.dot); d.position.z = z; return d; }
+
+  function build(mode){
+    while (group.children.length) group.remove(group.children[0]);
+    if (mode === "lid"){
+      group.add(mesh(geos.collar, mats.ink, 0));
+      group.add(mesh(geos.core, mats.steel, 18.4));
+      group.add(windowDot(18.35).rotateX(Math.PI));
+      group.add(beam(18.3, -1));
+      group.position.y = 0;
+    } else if (mode === "drop"){
+      group.add(mesh(geos.cage, mats.frost, 0));
+      group.add(mesh(geos.core, mats.steel, 3.05));
+      group.add(windowDot(19.1));
+      group.add(beam(19.2, 1));
+    } else if (mode === "pad"){
+      group.add(mesh(geos.pad, mats.frost, 0));
+      group.add(mesh(geos.core, mats.steel, 6.5));
+      group.add(windowDot(22.6));
+    } else {
+      group.add(mesh(geos.core, mats.steel, 0));
+      group.add(windowDot(16.05));
+      group.add(windowDot(-0.05).rotateX(Math.PI));
+    }
+    // centre the group on the origin
+    const box = new THREE.Box3().setFromObject(group); const c = box.getCenter(new THREE.Vector3());
+    group.position.sub(c);
+  }
+
+  function size(){ const w = host.clientWidth, h = host.clientHeight; renderer.setSize(w, h, false); camera.aspect = w/h; camera.updateProjectionMatrix(); }
+  Promise.all(Object.keys(files).map(k => loadMesh(files[k]).then(g => { geos[k] = g; })))
+    .then(start).catch(() => { /* keep the drawn fallback */ });
+
+  function start(){
+    document.getElementById("viewer-fallback").remove();
+    host.prepend(renderer.domElement);
+    size(); build("lid");
+    new ResizeObserver(size).observe(host);
+    host.querySelectorAll(".modes button").forEach(b => b.addEventListener("click", () => {
+      host.querySelectorAll(".modes button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+      build(b.dataset.mode);
+    }));
+    (function loop(){ controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop); })();
+  }
+})();
+
+/* ---------- waitlist ---------- */
+(function waitlist(){
+  const form = document.getElementById("wl-form");
+  const status = document.getElementById("wl-status");
+  const btn = document.getElementById("wl-submit");
+  let db = null, uid = null;
+
+  function say(msg, kind){ status.textContent = msg; status.className = "status" + (kind ? " " + kind : ""); }
+  function showJoined(data){
+    const box = document.getElementById("wl-box");
+    box.replaceChildren();
+    const d = document.createElement("div"); d.className = "joined";
+    const h = document.createElement("h3"); h.textContent = "You're on the list.";
+    const p = document.createElement("p");
+    p.textContent = "We'll email " + (data && data.email ? data.email : "you") + " when the founding run opens" + (data && data.bottle ? ", and we've counted your vote for a " + data.bottle + " lid." : ".");
+    d.append(h, p); box.append(d);
+  }
+
+  const ready = (async () => {
+    if (!window.claude || !window.claude.use) return;
+    try {
+      const [d, u] = await Promise.all([claude.use("db"), claude.use("user")]);
+      if (!d || !u) return;
+      const id = await u.id(); if (!id) return;
+      db = d; uid = id;
+      const snap = await db.doc("waitlist/" + uid).get();
+      if (snap.exists) showJoined(snap.data());
+    } catch (e) { /* stay on the form */ }
+  })();
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const email = form.email.value.trim();
+    const bottle = form.bottle.value;
+    const mode = (form.querySelector('input[name="mode"]:checked') || {}).value || "lid";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { say("Enter an email address like name@example.com.", "err"); form.email.focus(); return; }
+    if (!bottle) { say("Choose your bottle so we know which lid to make.", "err"); form.bottle.focus(); return; }
+    if (!document.getElementById("wl-consent").checked) { say("Tick the box so we're allowed to email you.", "err"); return; }
+    btn.disabled = true; say("Adding you…");
+    const entry = { email, bottle, mode, joinedAt: new Date().toISOString(), source: "landing-v1" };
+    try {
+      await ready;
+      if (db && uid) {
+        await db.doc("waitlist/" + uid).set(entry);
+        showJoined(entry); return;
+      }
+      if (WAITLIST_ENDPOINT) {
+        const r = await fetch(WAITLIST_ENDPOINT, { method:"POST", headers:{ "Accept":"application/json", "Content-Type":"application/json" }, body: JSON.stringify(entry) });
+        if (!r.ok) throw new Error("http " + r.status);
+        showJoined(entry); return;
+      }
+      say("Sign-ups open on our public site soon. Check back shortly.", "err");
+    } catch (err) {
+      say("We couldn't add you just now. Check your connection and try again.", "err");
+    } finally { btn.disabled = false; }
+  });
+})();
+</script>

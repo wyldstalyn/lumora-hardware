@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="Lumora mark">
+  <circle cx="60" cy="60" r="46" fill="none" stroke="#141A2B" stroke-width="9"/>
+  <circle cx="60" cy="60" r="19" fill="#6A3DF0"/>
+  <path d="M 24 30 A 46 46 0 0 1 60 14" fill="none" stroke="#6A3DF0" stroke-width="9" stroke-linecap="round"/>
+</svg>
