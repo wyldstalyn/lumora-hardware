@@ -52,7 +52,7 @@ Waitlist bottle votes decide which lids get tooled first. Tell people that; it m
 | 1:10 | | DAD: "My kids fight over who gets to drop it in." |
 | 1:14 | | HIKER, on a mountain, out of breath: "It's… so… light!" |
 | 1:18 | Host at a desk with a giant price card. | HOST: "Now how much would you pay? A hundred dollars? Don't answer that." |
-| 1:24 | Card flips. | HOST: "The Lumora Starter Kit is just **$69**!" |
+| 1:24 | Card flips. | HOST: "The Lumora Starter Kit is just **$79**!" |
 | 1:28 | Host leans into camera. Zoom punch-in. | HOST: "But WAIT! Order now and we'll send a SECOND lid for your OTHER bottle. You know you have one." |
 | 1:38 | Montage: a closet avalanche of water bottles falls on the man. He's delighted. | VO: "You know you have SEVERAL." |
 | 1:44 | End card: logo, price, web address, promo code. | VO: "Go to **lumora.com/tv**. Use code **SNIFF**." |
@@ -62,7 +62,7 @@ Waitlist bottle votes decide which lids get tooled first. Tell people that; it m
 **Legal super (on screen, readable):** "Dramatization. UV‑C visualized. Lumora reduces bacteria on surfaces it reaches in tested conditions [cite lab report]. Not a water filter. Wash bottle regularly."
 
 ### 30-second cut
-0:00 B&W sniff + fern wilts → 0:05 "There's GOT to be a better way!" → 0:07 color smash, "Introducing LUMORA" → 0:12 click on / drop in → 0:20 sniff, smile, fern perks up → 0:24 "$69. lumora.com/tv, code SNIFF." → 0:28 fern in sunglasses.
+0:00 B&W sniff + fern wilts → 0:05 "There's GOT to be a better way!" → 0:07 color smash, "Introducing LUMORA" → 0:12 click on / drop in → 0:20 sniff, smile, fern perks up → 0:24 "$79. lumora.com/tv, code SNIFF." → 0:28 fern in sunglasses.
 
 ---
 
