@@ -21,6 +21,14 @@ If we use the suggested values below, the landed kit cost at 10k/month rises fro
 or **$32 from Vietnam** with Chinese 10–15 mW LEDs, and to about $50 / $41 with tier-1 LEDs. That still works at
 the $79 price, but the $59 founder tier gets thin. See the last section.
 
+> **Update (2026-12-02, sim commit `c967d78`):** the sim owner has folded these recommendations into `sim/index.html`: country and
+> LED-tier switches, 12% CM margin plus 5% material markup, the new BOM lines, IQC / RF-face / final RF-Qi stations, the NPI ramp,
+> realistic molds, warranty, a tornado chart and CSV export. The sim's landed kit at 10k/month is **$41.9 China / $34.2 Vietnam /
+> $30.5 Mexico** with Chinese LEDs, and $53.3 / $43.5 / $38.7 with tier-1 LEDs. That's about $2–3 above the hand estimates in §7,
+> which left out the 5% material markup, AQL inspection and the ramp OEE. **Use the sim's figures from now on.** At those costs, a China-built kit
+> with Chinese LEDs needs roughly 115k backers at $59/$79 to fund the line (Vietnam: about 41k), so country of assembly is now the
+> biggest single decision.
+
 Verdicts: ✅ plausible · ⬇️ too low · ⬆️ too high · ❓ can't judge without a quote.
 
 ---
@@ -117,7 +125,7 @@ These aren't cost inputs, but they decide whether a manufacturer takes the packa
 
 ## 7. What the numbers look like with the suggested values
 
-These are rough hand estimates at 10k kits/month. A manufacturer's quote replaces them.
+These are rough hand estimates at 10k kits/month. A manufacturer's quote replaces them. **Superseded by the sim (see the update at the top): $41.9 / $34.2 / $30.5 with Chinese LEDs.**
 
 | | Sim today | China (suggested) | Vietnam (suggested) |
 |---|---|---|---|
