@@ -297,7 +297,10 @@ textarea{width:100%;min-height:90px;font-family:var(--mono);font-size:.74rem;bac
         <div class="card"><h3>Pricing</h3>
           <div class="row"><label for="f-founderPrice">Founder price, $</label><input type="number" id="f-founderPrice" data-f="founderPrice" step="1" min="1"></div>
           <div class="row"><label for="f-regularPrice">Regular price, $</label><input type="number" id="f-regularPrice" data-f="regularPrice" step="1" min="1"></div>
-          <div class="ctl"><label for="f-mix">Backers at founder price <output id="o-mix"></output></label><input type="range" id="f-mix" data-f="mix" min="0" max="1" step="0.05"></div>
+          <label class="chk" for="f-capMode"><input type="checkbox" id="f-capMode"> Founder price for the first backers only</label>
+          <div class="row"><label for="f-founderCap">Founder slots (backers)</label><input type="number" id="f-founderCap" data-f="founderCap" step="100" min="0"></div>
+          <div class="ctl"><label for="f-mix">Or: share of backers at founder price <output id="o-mix"></output></label><input type="range" id="f-mix" data-f="mix" min="0" max="1" step="0.05"></div>
+          <small class="st-note">Extra lids are $15 each (add-ons are not counted in the raise).</small>
         </div>
         <div class="card"><h3>Campaign</h3>
           <div class="row"><label for="f-platform">Platform fee (0.05 = 5%)</label><input type="number" id="f-platform" data-f="platform" step="0.005" min="0"></div>
@@ -305,7 +308,7 @@ textarea{width:100%;min-height:90px;font-family:var(--mono);font-size:.74rem;bac
           <div class="row"><label for="f-ads">Campaign ads, share of pledges</label><input type="number" id="f-ads" data-f="ads" step="0.01" min="0"></div>
           <div class="row"><label for="f-fulfil">Fulfillment + postage, $/backer</label><input type="number" id="f-fulfil" data-f="fulfil" step="0.5" min="0"></div>
           <div class="row"><label for="f-mailer">Shipping mailer, $/backer</label><input type="number" id="f-mailer" data-f="mailer" step="0.1" min="0"></div>
-          <div class="row"><label for="f-shipCharge">Shipping charged to backer, $</label><input type="number" id="f-shipCharge" data-f="shipCharge" step="1" min="0"></div>
+          <div class="row"><label for="f-shipCharge">Shipping charged to backer (US), $</label><input type="number" id="f-shipCharge" data-f="shipCharge" step="1" min="0"></div>
         </div>
         <div class="card"><h3>First production run</h3>
           <div class="row"><label for="f-spare">Spares and replacements</label><input type="number" id="f-spare" data-f="spare" step="0.01" min="0"></div>
@@ -645,9 +648,10 @@ const BRAND_DEFAULTS = [
   {id:"yeti",    name:"Yeti Rambler lid",           amount:20000},
 ];
 const FUND_DEFAULTS = {
-  founderPrice:59, regularPrice:69, mix:0.6,
+  founderPrice:59, regularPrice:79, mix:0.6,
+  capMode:1, founderCap:2000,        // capMode 1: founder price for the first founderCap backers only; 0: use the mix share
   platform:0.05, processing:0.04, ads:0.12,
-  fulfil:7.5, mailer:0.6, shipCharge:0,
+  fulfil:7.5, mailer:0.6, shipCharge:10,
   spare:0.05, moq:1000, lineRate:10000, deliveryMonths:8,
   contingency:0.20, extraScrapPct:0.05, slipMonths:3, carryPerMonth:6000,
 };
@@ -679,18 +683,21 @@ function fundingCost(n, stations, g, F, c){
   const items = comp.concat(F.items.filter(i=>i.on));
   const oneTime = items.reduce((a,i)=>a+i.amount,0);
   const inventory = run * unit;
-  const fulfil = n * (F.fulfil + F.mailer - F.shipCharge);
+  const fulfil = n * (F.fulfil + F.mailer);
   const base = oneTime + inventory + fulfil;
   const cont = c * base;
-  const avg = F.mix*F.founderPrice + (1-F.mix)*F.regularPrice;
-  const pledges = n * avg;
-  const fees = pledges * (F.platform + F.processing);
+  const founders = F.capMode ? Math.min(n, F.founderCap) : n * F.mix;
+  const pledges = founders*F.founderPrice + (n - founders)*F.regularPrice;
+  const avg = n > 0 ? pledges / n : F.regularPrice;
+  const shipIn = n * F.shipCharge;                     // shipping charged to backers, collected with the pledge
+  const raised = pledges + shipIn;
+  const fees = raised * (F.platform + F.processing);   // platform and card fees apply to shipping too
   const ads = pledges * F.ads;
-  return {n, run, vol, prodMonths, unit, p, comp, items, oneTime, inventory, fulfil, base, cont, fees, ads, total: base+cont+fees+ads, pledges, avg};
+  return {shipIn, raised, n, founders, run, vol, prodMonths, unit, p, comp, items, oneTime, inventory, fulfil, base, cont, fees, ads, total: base+cont+fees+ads, pledges, avg};
 }
 /** Smallest backer count whose pledges cover every cost. Returns null if no count does. */
 function solveBackers(stations, g, F, c){
-  const ok = n => { const r = fundingCost(n, stations, g, F, c); return r.pledges >= r.total; };
+  const ok = n => { const r = fundingCost(n, stations, g, F, c); return r.raised >= r.total; };
   let lo = 0, hi = 50;
   while(!ok(hi)){ lo = hi; hi = Math.ceil(hi*1.3); if(hi > 2e6) return null; }
   while(hi - lo > 1){ const mid = (lo+hi) >> 1; if(ok(mid)) hi = mid; else lo = mid; }
@@ -704,12 +711,15 @@ function namedMistakes(F, r){
 }
 /** Stretch goals: pledges needed to also fund each extra brand's lid tooling. */
 function stretchGoals(F, r, c){
-  const per = r.avg*(1-F.platform-F.processing-F.ads) - ((1+F.spare)*r.unit + F.fulfil + F.mailer - F.shipCharge)*(1+c);
-  let cum = r.pledges;
+  // backers beyond the goal pay the marginal price (regular once the founder cap is used up)
+  const price = F.capMode ? (r.n >= F.founderCap ? F.regularPrice : F.founderPrice) : r.avg;
+  const per = price*(1-F.platform-F.processing-F.ads) + F.shipCharge*(1-F.platform-F.processing) - ((1+F.spare)*r.unit + F.fulfil + F.mailer)*(1+c);
+  let cum = r.pledges, n = r.n;
   return F.brands.map(b=>{
     if(per <= 0) return {...b, pledges:Infinity, backers:Infinity};
-    cum += b.amount*(1+c)/per * r.avg;
-    return {...b, pledges:cum, backers:Math.ceil(cum / r.avg)};
+    const extra = b.amount*(1+c)/per;
+    n += extra; cum += extra * price;
+    return {...b, pledges:cum, backers:Math.ceil(n)};
   });
 }
 /** Monthly cash flow from before launch to the last delivery. Campaign ads are settled from the payout. */
@@ -721,7 +731,7 @@ function cashTimeline(F, r){
   const flow = Object.fromEntries(months.map(m=>[m,0]));
   const clamp = m => Math.min(D, Math.max(start, Math.round(m)));
   for(const i of r.items) flow[clamp(i.month)] -= i.amount;
-  const payout = r.pledges * (1 - F.platform - F.processing);
+  const payout = r.raised * (1 - F.platform - F.processing);
   flow[0] += payout - r.ads;
   flow[clamp(D0-3)] -= 0.4 * r.inventory;                       // CM deposit on the production PO
   for(let k=0;k<r.prodMonths;k++){                              // balance as each month's batch ships
@@ -1026,6 +1036,7 @@ function renderLanded(P){
 /* ---------- funding ---------- */
 function buildFunding(){
   document.querySelectorAll("[data-f]").forEach(el=>{ el.value = F[el.dataset.f]; });
+  $("f-capMode").checked = !!F.capMode;
   const tb = $("onetime").tBodies[0]; tb.innerHTML="";
   // line-derived rows (amounts filled at render)
   const lt = lineTooling(PLAN);
@@ -1068,11 +1079,12 @@ function buildFunding(){
 let FUND=null;
 function renderFunding(stations){
   const c = F.contingency;
-  $("o-mix").textContent = pct(F.mix)+" at "+fmt$(F.founderPrice,0);
+  $("o-mix").textContent = F.capMode ? "off" : pct(F.mix)+" at "+fmt$(F.founderPrice,0);
+  $("f-mix").disabled = !!F.capMode; $("f-founderCap").disabled = !F.capMode;
   const goal = solveBackers(stations, G, F, c);
   const be = solveBackers(stations, G, F, 0);
-  const a59 = solveBackers(stations, G, {...F, mix:1}, c);
-  const a69 = solveBackers(stations, G, {...F, mix:0}, c);
+  const a59 = solveBackers(stations, G, {...F, capMode:0, mix:1}, c);
+  const a69 = solveBackers(stations, G, {...F, capMode:0, mix:0}, c);
   FUND = {goal, be, a59, a69};
   const kp = [];
   if(!goal){
@@ -1082,11 +1094,11 @@ function renderFunding(stations){
   }
   const tl = cashTimeline(F, goal);
   const named = namedMistakes(F, goal), namedSum = named.reduce((a,x)=>a+x.amount,0);
-  const perBacker = goal.avg*(1-F.platform-F.processing-F.ads) - ((1+F.spare)*goal.unit + F.fulfil + F.mailer - F.shipCharge)*(1+c);
-  kp.push({k:"Funding goal", v:fmtK$(goal.pledges), s:`gross pledges, incl. a ${pct(c)} mistakes budget`});
-  kp.push({k:"Preorders needed", v:fmtInt(goal.n), s:`${pct(F.mix)} at ${fmt$(F.founderPrice,0)}, rest at ${fmt$(F.regularPrice,0)} · avg ${fmt$(goal.avg)}`});
+  const perBacker = goal.avg*(1-F.platform-F.processing-F.ads) + F.shipCharge*(1-F.platform-F.processing) - ((1+F.spare)*goal.unit + F.fulfil + F.mailer)*(1+c);
+  kp.push({k:"Funding goal", v:fmtK$(goal.raised), s:`${fmtK$(goal.pledges)} pledges + ${fmtK$(goal.shipIn)} shipping, incl. a ${pct(c)} mistakes budget`});
+  kp.push({k:"Preorders needed", v:fmtInt(goal.n), s:`${fmtInt(goal.founders)} at ${fmt$(F.founderPrice,0)}, ${fmtInt(goal.n-goal.founders)} at ${fmt$(F.regularPrice,0)} · avg ${fmt$(goal.avg)}${F.shipCharge>0?` + ${fmt$(F.shipCharge,0)} shipping`:""}`});
   kp.push({k:`All at ${fmt$(F.founderPrice,0)} / all at ${fmt$(F.regularPrice,0)}`, v:`${a59?fmtInt(a59.n):"—"} / ${a69?fmtInt(a69.n):"—"}`, s:"backers needed at a single price"});
-  kp.push({k:"Break-even backers", v:be?fmtInt(be.n):"—", s:be?`${fmtK$(be.pledges)} if no mistakes happen`:"not reachable"});
+  kp.push({k:"Break-even backers", v:be?fmtInt(be.n):"—", s:be?`${fmtK$(be.raised)} if no mistakes happen`:"not reachable"});
   kp.push({k:"Mistakes budget", v:fmtK$(goal.cont), s:`named mistakes total ${fmtK$(namedSum)}`, alert:namedSum>goal.cont});
   kp.push({k:"Kept per backer", v:fmt$(perBacker), s:"after fees, ads, unit, shipping, mistakes", alert:perBacker<5});
   kp.push({k:"Founder cash before payout", v:fmtK$(tl.founderCash), s:"spent before the campaign pays out"});
@@ -1097,12 +1109,12 @@ function renderFunding(stations){
   const grp = {}; for(const i of goal.items) grp[i.group]=(grp[i.group]||0)+i.amount;
   const rows = [...Object.entries(grp),
     [`First production run: ${fmtInt(goal.run)} kits × ${fmt$(goal.unit)} landed`, goal.inventory],
-    [`Backer fulfillment and postage: ${fmtInt(goal.n)} × ${fmt$(F.fulfil+F.mailer-F.shipCharge)}`, goal.fulfil],
-    [`Platform and payment fees (${pct(F.platform+F.processing,1)})`, goal.fees],
+    [`Backer fulfillment and postage: ${fmtInt(goal.n)} × ${fmt$(F.fulfil+F.mailer)} (backers pay ${fmt$(F.shipCharge,0)} shipping)`, goal.fulfil],
+    [`Platform and payment fees (${pct(F.platform+F.processing,1)} of pledges and shipping)`, goal.fees],
     [`Campaign ads (${pct(F.ads)} of pledges)`, goal.ads],
     [`Mistakes budget (${pct(c)} of build costs)`, goal.cont]];
-  $("raise").tBodies[0].innerHTML = rows.map(([n,v])=>`<tr><td>${esc(n)}</td><td class="n">${fmtK$(v)}</td><td class="n">${pct(v/goal.pledges)}</td></tr>`).join("");
-  $("raise").tFoot.innerHTML = `<tr><td>Funding goal (gross pledges)</td><td class="n">${fmtK$(goal.total)}</td><td class="n">100%</td></tr>`;
+  $("raise").tBodies[0].innerHTML = rows.map(([n,v])=>`<tr><td>${esc(n)}</td><td class="n">${fmtK$(v)}</td><td class="n">${pct(v/goal.raised)}</td></tr>`).join("");
+  $("raise").tFoot.innerHTML = `<tr><td>Funding goal (pledges + shipping)</td><td class="n">${fmtK$(goal.total)}</td><td class="n">100%</td></tr>`;
 
   // one-time line-derived amounts
   for(const cI of goal.comp){ const el=$("ot-"+cI.id); if(el) el.textContent = fmtInt(cI.amount); }
@@ -1120,7 +1132,7 @@ function renderFunding(stations){
     : `The named mistakes cost more than the ${pct(c)} budget. Raise the contingency or cut risk before launch.`;
 
   // stretch
-  $("sg-goal-p").textContent = fmtK$(goal.pledges); $("sg-goal-b").textContent = fmtInt(goal.n);
+  $("sg-goal-p").textContent = fmtK$(goal.pledges);  // pledges only; shipping is collected separately $("sg-goal-b").textContent = fmtInt(goal.n);
   for(const sgl of stretchGoals(F, goal, c)){ $("sg-"+sgl.id+"-p").textContent = isFinite(sgl.pledges)?fmtK$(sgl.pledges):"—"; $("sg-"+sgl.id+"-b").textContent = isFinite(sgl.backers)?fmtInt(sgl.backers):"—"; const a=$("br-"+sgl.id); if(a && document.activeElement!==a) a.value=sgl.amount; }
 
   drawCash(tl);
@@ -1194,7 +1206,7 @@ function renderScale(stations){
     row("Parts price factor", r=>"×"+r.bomF.toFixed(2)),
     row("Tooling per kit", r=>fmt$(r.perKit.tooling)),
     row("<b>Landed cost / kit</b>", r=>`<b>${fmt$(r.landed)}</b>`),
-    row("Gross margin at $69 / $59", r=>`${pct(1-r.landed/69)} / ${pct(1-r.landed/59)}`),
+    row(`Gross margin at ${fmt$(F.regularPrice,0)} / ${fmt$(F.founderPrice,0)}`, r=>`${pct(1-r.landed/F.regularPrice)} / ${pct(1-r.landed/F.founderPrice)}`),
   ].join("");
 }
 
@@ -1372,6 +1384,7 @@ $("mode-cm").addEventListener("click",()=>setMode("cm"));
 $("mode-own").addEventListener("click",()=>setMode("own"));
 $("play").addEventListener("click",()=>{ playing=!playing; $("play").textContent=playing?"Pause":"Play"; $("play").setAttribute("aria-pressed",playing); });
 $("restart").addEventListener("click",()=>restartSim());
+$("f-capMode").addEventListener("change", e=>{ F.capMode = e.target.checked ? 1 : 0; update(false); });
 document.querySelectorAll("[data-f]").forEach(el=>el.addEventListener(el.type==="range"?"input":"change",()=>{ const v=parseFloat(el.value); if(isFinite(v)&&v>=0) F[el.dataset.f]=v; el.value=F[el.dataset.f]; update(false); }));
 function rebuildAll(){ syncControls(); buildTable(); render(); buildLanded(); buildFunding(); update(true); }
 $("reset").addEventListener("click",()=>{ G={...GLOBAL_DEFAULTS}; ST=cloneStations(); BOM=cloneBom(); F=cloneFund(); machinesManual={}; sealEdits={laser:{},us:{}}; rebuildAll(); });
