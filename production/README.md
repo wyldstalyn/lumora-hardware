@@ -15,6 +15,8 @@ open-source build. Pricing: $79 regular / $59 for the first 2,000 founders.
 | `sim-review.md` | Credibility review of `/sim` against public benchmarks, and the changes it needs |
 | `ces-2027-targets.csv` | CES 2027 exhibitors and others relevant to building the Core (booths from the official directory) |
 | `ces-2027-plan.md` | Show facts, top 10, day plan, and what needs the founder |
+| `production-line.md` | All 19 line stations: machines needed at 2k / 10k / 50k a month, equipment (CM vs Lumora-owned), custom tooling, quality gates and supplier considerations. Generated from `line-stations.json` by `build_line_md.py` |
+| `../renders/line.html` | Live 3D simulation of the same line. Published: https://claude.ai/artifact/TpXAuzB3YWCxequLhWUGgE |
 | `../renders/index.html` | End-to-end 3D product renders (charge → lid mode → drop-in mode → exploded Core). Published: https://claude.ai/artifact/UoFLZ5xPmStekrQRVgRX9r |
 | `outreach-drafts.md` | Meeting-request emails and a 60-second booth intro. **Drafts, not sent.** |
 

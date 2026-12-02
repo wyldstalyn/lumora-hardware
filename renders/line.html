@@ -1,0 +1,486 @@
+<title>Lumora Production Line</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: the line runs as a live 3D simulation on top; the selected station's equipment, tooling, quality gate and supplier
+   considerations sit beside the KPIs; a full station table and the upstream parts list follow for printing into the RFQ.
+   Single studio-dark theme, matching renders/index.html. */
+:root{
+  --ink:#141A2B; --stage:#0F1424; --panel:#1A2136; --panel2:#20283F; --line:#2B3350; --fg:#E8E9F2; --muted:#9BA2BD;
+  --violet:#8F72FF; --amber:#F2B04A; --green:#3FCB86; --red:#F0616D;
+  --display:"Archivo","Helvetica Neue",Arial,sans-serif; --body:"IBM Plex Sans","Helvetica Neue",Arial,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ink);color:var(--fg);font:14.5px/1.55 var(--body)}
+.wrap{max-width:1280px;margin:0 auto;padding-block:26px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px}
+header{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(26px,4vw,38px);letter-spacing:-.02em;margin:0;line-height:1.05}
+h2{font-family:var(--display);font-weight:600;font-size:20px;margin:0}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--violet)}
+.meta{font-family:var(--mono);font-size:12px;color:var(--muted);max-width:60ch}
+.controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{font:500 13px var(--body);color:var(--fg);background:var(--panel);border:0;border-right:1px solid var(--line);padding:7px 12px;cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:#2C2163;color:#fff}
+.seg button:focus-visible,.btn:focus-visible{outline:2px solid var(--violet);outline-offset:2px}
+.ctl-label{font-family:var(--mono);font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-right:6px}
+.btn{font:500 13px var(--body);color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:7px 12px;cursor:pointer}
+.stage{position:relative;background:var(--stage);border:1px solid var(--line);border-radius:6px;overflow:hidden;aspect-ratio:16/8;max-height:70vh;width:100%}
+.stage canvas{display:block;width:100%;height:100%;cursor:pointer}
+.labels{position:absolute;inset:0;pointer-events:none}
+.lbl{position:absolute;transform:translate(-50%,-100%);font-family:var(--mono);font-size:11px;line-height:1.25;color:var(--fg);white-space:nowrap;padding:3px 6px;background:rgba(15,20,36,.86);border:1px solid var(--line);border-bottom:2px solid var(--u,var(--green));border-radius:3px;pointer-events:auto;cursor:pointer}
+.lbl b{font-weight:500}
+.lbl .u{color:var(--muted)}
+.lbl.sel{border-color:var(--violet);background:#2C2163}
+.lbl.flag::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--amber);margin-right:5px;vertical-align:1px}
+.zone{position:absolute;transform:translate(-50%,-50%);font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.fallback{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-family:var(--mono);font-size:13px;padding:24px;text-align:center}
+.clock{position:absolute;left:12px;top:12px;font-family:var(--mono);font-size:12px;color:var(--muted);background:rgba(15,20,36,.8);padding:4px 8px;border-radius:3px}
+.clock b{color:var(--fg);font-weight:500}
+.legend{position:absolute;right:12px;top:12px;font-family:var(--mono);font-size:11px;color:var(--muted);background:rgba(15,20,36,.8);padding:6px 8px;border-radius:3px;display:flex;flex-direction:column;gap:3px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+@media (max-width:900px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:9px 12px;min-width:0}
+.kpi .k{font-family:var(--mono);font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.kpi .v{font-family:var(--display);font-weight:600;font-size:22px;font-variant-numeric:tabular-nums;line-height:1.2}
+.kpi .s{font-size:12px;color:var(--muted)}
+.detail{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:18px}
+@media (max-width:900px){.detail{grid-template-columns:1fr}}
+.detail h3{font-family:var(--mono);font-weight:500;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
+.detail h3:first-child{margin-top:0}
+.detail p{margin:0;max-width:70ch}
+.chip{display:inline-block;font-family:var(--mono);font-size:10.5px;padding:1px 6px;border-radius:3px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.chip.lum{border-color:var(--violet);color:#C9BBFF}
+.chip.flag{border-color:var(--amber);color:var(--amber)}
+.chip.new{border-color:var(--green);color:var(--green)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--mono);font-weight:500;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+ul.consider{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;font-family:var(--mono);font-size:12px}
+.stats div{background:var(--panel2);border-radius:4px;padding:6px 8px}
+.stats span{display:block;color:var(--muted);font-size:10.5px;text-transform:uppercase}
+.gate{background:var(--panel2);border-left:3px solid var(--green);padding:8px 10px;border-radius:0 4px 4px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px 18px;overflow-x:auto}
+.card > h2{margin-bottom:4px}
+.card > p{margin:0 0 12px;color:var(--muted);max-width:90ch}
+#all tbody tr{cursor:pointer}
+#all tbody tr:hover{background:var(--panel2)}
+#all tbody tr.sel{background:#2C2163}
+.note{font-size:12.5px;color:var(--muted);max-width:100ch}
+.totals td:first-child{color:var(--muted)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">Production line simulation · planning estimates</div>
+      <h1>Lumora Starter Kit production line</h1>
+    </div>
+    <div class="meta">19 stations: Core line, collar and cage molding, kitting. Click any station for its equipment, tooling, quality gate and what to ask suppliers. Drag to orbit, scroll to zoom.</div>
+  </header>
+
+  <div class="controls" role="group" aria-label="Simulation settings">
+    <div><span class="ctl-label">Volume</span><span class="seg" id="vol"></span></div>
+    <div><span class="ctl-label">Phase</span><span class="seg" id="phase"><button type="button" data-v="npi">NPI (first run)</button><button type="button" data-v="mature" aria-pressed="true">Mature</button></span></div>
+    <div><span class="ctl-label">Speed</span><span class="seg" id="speed"><button type="button" data-v="120">120×</button><button type="button" data-v="600" aria-pressed="true">600×</button><button type="button" data-v="3600">3600×</button></span></div>
+    <button class="btn" id="play" type="button">❚❚ Pause</button>
+    <button class="btn" id="reset" type="button">↺ Restart</button>
+    <button class="btn" id="overview" type="button">Overview camera</button>
+  </div>
+
+  <div class="stage" id="stage">
+    <div class="fallback" id="fallback">Loading the production line…</div>
+    <div class="labels" id="labels"></div>
+    <div class="clock" id="clock"></div>
+    <div class="legend" aria-hidden="true">
+      <span><i style="background:#7a849f"></i>CM's own equipment</span>
+      <span><i style="background:var(--violet)"></i>Lumora-owned rig or tooling</span>
+      <span><i style="background:var(--amber)"></i>Design decision / open issue</span>
+      <span><i style="background:var(--green)"></i>Label bar: utilization (red = bottleneck)</span>
+    </div>
+  </div>
+
+  <div class="kpis" id="kpis" aria-live="off"></div>
+
+  <section class="detail" id="detail" aria-live="polite"></section>
+
+  <section class="card">
+    <h2>All stations at <span id="all-vol"></span> kits / month</h2>
+    <p>Machine counts use the same plan basis as the factory sim: <span id="basis"></span>. Costs are planning estimates. "Lumora" means Lumora pays for and owns it, held at the CM or supplier under a tooling agreement.</p>
+    <table id="all"><thead><tr><th>#</th><th>Station</th><th class="n">Machines</th><th>Equipment (owner)</th><th>Lumora tooling</th><th class="n">Tooling $</th><th>Top supplier question</th></tr></thead><tbody></tbody></table>
+    <table class="totals" style="margin-top:12px;max-width:560px"><tbody id="totals"></tbody></table>
+  </section>
+
+  <section class="card">
+    <h2>Upstream parts feeding the line</h2>
+    <p>Parts that arrive at incoming QC (or straight at a station). Lead times are typical ranges, not quotes.</p>
+    <table id="up"><thead><tr><th>Part</th><th>Feeds</th><th>Lead time</th><th>Consider</th></tr></thead><tbody></tbody></table>
+  </section>
+
+  <p class="note">Simulation: each machine runs batches with ±15% cycle-time variation, stretched by OEE. Each unit passes at the station's first-pass yield; failures are reworked at the station's rework share, otherwise scrapped. NPI doubles every failure rate to reflect a first run. The line runs continuously in line-hours (one 8 h shift ≈ one line day). Data: <code>production/line-stations.json</code>; printable table: <code>production/production-line.md</code>. No supplier has quoted and nothing has been built.</p>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+const $ = id => document.getElementById(id);
+const fb = $("fallback"), stage = $("stage");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const money = x => "$" + Math.round(x).toLocaleString("en-US");
+const fmtK = x => x >= 1e6 ? "$" + (x/1e6).toFixed(2) + "M" : x >= 1000 ? "$" + Math.round(x/1000) + "k" : money(x);
+const pct = x => (x*100).toFixed(x < 0.1 ? 1 : 0) + "%";
+
+function loadData(){
+  const tries = ["line-stations.json", "../production/line-stations.json"];
+  const go = i => fetch(tries[i]).then(r => { if(!r.ok) throw 0; return r.json(); }).catch(e => { if(i+1 < tries.length) return go(i+1); throw e; });
+  return go(0);
+}
+loadData().then(init).catch(() => { fb.textContent = "The station data didn't load. Open this page from the repo's renders/ folder or the published artifact."; });
+
+function init(D){
+  const P = D.plan, S = {}; D.stations.forEach(s => S[s.id] = s);
+  const ORDER = ["core","collar","cage","kit"].flatMap(r => D.routes[r]);
+  const lineOf = id => Object.keys(D.routes).find(r => D.routes[r].includes(id));
+  const nextOf = id => { const r = D.routes[lineOf(id)], i = r.indexOf(id); return i < r.length-1 ? r[i+1] : (id==="kit" ? null : "kit"); };
+  const isLumora = o => /Lumora/.test(o);
+
+  // ---------- capacity sizing (same formula as production/build_line_md.py)
+  let phase = "mature";
+  const yEff = s => phase === "npi" ? 1 - (1 - s.y) * 2 : s.y;
+  function downY(id){ const r = D.routes[lineOf(id)]; let y = 1; r.slice(r.indexOf(id)).concat(lineOf(id)==="kit"?[]:["kit"]).forEach(x => { const s = S[x]; y *= s.y + (1-s.y)*s.rw; }); return y; }
+  const AVAIL = P.days * P.shifts * P.shiftHours * 3600 * P.oee * P.uMax;
+  function machines(id, vol){ const s = S[id]; const passes = 1 + (1 - s.y) * s.rw; return Math.max(1, Math.ceil(vol / downY(id) * passes * s.cyc / s.b / AVAIL)); }
+  let vol = 10000, M = {};
+  const sizeAll = () => { ORDER.forEach(id => M[id] = machines(id, vol)); };
+
+  // ---------- controls
+  const volSeg = $("vol");
+  P.volumes.forEach(v => { const b = document.createElement("button"); b.type = "button"; b.dataset.v = v; b.textContent = v.toLocaleString("en-US") + "/mo"; b.setAttribute("aria-pressed", v===vol); volSeg.appendChild(b); });
+  function segBind(el, fn){ el.addEventListener("click", e => { const b = e.target.closest("button"); if(!b) return; el.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x===b)); fn(b.dataset.v); }); }
+  segBind(volSeg, v => { vol = +v; rebuild(); });
+  segBind($("phase"), v => { phase = v; rebuild(); });
+  let speed = 600; segBind($("speed"), v => speed = +v);
+  let playing = !reduce;
+  const playBtn = $("play");
+  const setPlay = p => { playing = p; playBtn.textContent = p ? "❚❚ Pause" : "▶ Play"; };
+  setPlay(playing);
+  playBtn.onclick = () => setPlay(!playing);
+  $("reset").onclick = () => rebuild();
+  $("basis").textContent = `${P.days} days × ${P.shifts} shift × ${P.shiftHours} h, OEE ${pct(P.oee)}, max utilization ${pct(P.uMax)}`;
+
+  // ---------- three.js scene
+  if (!window.THREE || !THREE.OrbitControls){ fb.textContent = "The 3D library didn't load. Check your connection and reload."; return; }
+  let renderer; try { renderer = new THREE.WebGLRenderer({antialias:true}); } catch(e){ fb.textContent = "This browser can't show WebGL, so the 3D line can't load. The tables below still work."; renderer = null; }
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(34, 2, 0.1, 500); camera.up.set(0,0,1);
+  let controls = null;
+  if (renderer){
+    renderer.setPixelRatio(Math.min(2, devicePixelRatio||1)); renderer.setClearColor(0x0F1424, 1); renderer.outputEncoding = THREE.sRGBEncoding;
+    controls = new THREE.OrbitControls(camera, renderer.domElement); controls.enableDamping = true; controls.dampingFactor = 0.08; controls.maxPolarAngle = Math.PI*0.48; controls.minDistance = 4; controls.maxDistance = 140;
+    fb.remove(); stage.prepend(renderer.domElement);
+  }
+  scene.fog = new THREE.Fog(0x0F1424, 90, 220);
+  scene.add(new THREE.HemisphereLight(0xdfe4ff, 0x0b0e18, 0.6));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.85); sun.position.set(-30,-50,60); scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xb6a4ff, 0.35); fill.position.set(40,30,20); scene.add(fill);
+
+  const mat = c => new THREE.MeshStandardMaterial({color:c, roughness:0.6, metalness:0.15});
+  const MAT = {
+    floor: new THREE.MeshStandardMaterial({color:0x0a0e1a, roughness:1}),
+    zone: new THREE.MeshBasicMaterial({color:0x1a2138, transparent:true, opacity:0.7}),
+    cm: mat(0x7a849f), cmDark: mat(0x4a5370), lum: new THREE.MeshStandardMaterial({color:0x8f72ff, roughness:0.45, emissive:0x2a1a70}),
+    amber: new THREE.MeshStandardMaterial({color:0xf2b04a, emissive:0x5a3a00}),
+    glass: new THREE.MeshStandardMaterial({color:0x9fb4e8, transparent:true, opacity:0.28, roughness:0.1}),
+    bench: mat(0xb8bfcf), belt: mat(0x232a40), steel: new THREE.MeshStandardMaterial({color:0xc9cfdb, metalness:0.85, roughness:0.3}),
+    core: new THREE.MeshStandardMaterial({color:0xc9cfdb, metalness:0.8, roughness:0.3, emissive:0x2a1a70}),
+    collar: mat(0x2f3a63), cage: mat(0xe6e9f2), kit: mat(0xc9a473), led: new THREE.MeshBasicMaterial({color:0x8f72ff}),
+    on: new THREE.MeshBasicMaterial({color:0x3fcb86}), off: new THREE.MeshBasicMaterial({color:0x5a6280}),
+  };
+  const box = (w,d,h,m,x=0,y=0,z=0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w,d,h), m); o.position.set(x,y,z+h/2); return o; };
+  const cyl = (r,h,m,x=0,y=0,z=0) => { const g = new THREE.CylinderGeometry(r,r,h,24); g.rotateX(Math.PI/2); const o = new THREE.Mesh(g,m); o.position.set(x,y,z+h/2); return o; };
+
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(400,400), MAT.floor); scene.add(floor);
+  const grid = new THREE.GridHelper(200, 100, 0x1f2742, 0x161c31); grid.rotateX(Math.PI/2); grid.position.z = 0.01; scene.add(grid);
+
+  // layout (metres). Core line along x at y=0; collar and cage rows in front; kitting at the end.
+  const DX = 3.6, POS = {};
+  D.routes.core.forEach((id,i) => POS[id] = new THREE.Vector3(i*DX, 0, 0));
+  const xEnd = (D.routes.core.length-1)*DX;
+  POS.mCollar = new THREE.Vector3(xEnd-14, -7, 0); POS.cFit = new THREE.Vector3(xEnd-9, -7, 0);
+  POS.mCage = new THREE.Vector3(xEnd-14, -11.5, 0); POS.insert = new THREE.Vector3(xEnd-9, -11.5, 0);
+  POS.kit = new THREE.Vector3(xEnd+5, -6, 0);
+  const RECV = new THREE.Vector3(-5.5, -3, 0), SHIP = new THREE.Vector3(xEnd+10.5, -6, 0);
+
+  // zones on the floor
+  const zones = [["Receiving", RECV.x, RECV.y, 5, 6], ["Core line (cleanroom-lite, ESD)", xEnd/2, 0.9, xEnd+4, 5.2], ["Molding", POS.mCollar.x, -9.25, 4.2, 8.5], ["Sub-assembly", POS.cFit.x, -9.25, 4.2, 8.5], ["Kitting + AQL", POS.kit.x, POS.kit.y, 4.2, 4], ["Shipping", SHIP.x, SHIP.y, 4, 5]];
+  const zoneLabels = [];
+  zones.forEach(([n,x,y,w,d]) => { const z = new THREE.Mesh(new THREE.PlaneGeometry(w,d), MAT.zone); z.position.set(x,y,0.02); scene.add(z); zoneLabels.push({n, p:new THREE.Vector3(x, y - d/2 - 0.6, 0)}); });
+
+  // conveyors
+  const belt = (a,b) => { const dx = b.x-a.x, dy = b.y-a.y, L = Math.hypot(dx,dy); const o = box(L, 0.45, 0.06, MAT.belt); o.position.set((a.x+b.x)/2, (a.y+b.y)/2, 0.82); o.rotation.z = Math.atan2(dy,dx); scene.add(o); };
+  const BY = -1.6; // conveyor offset in front of each machine
+  const port = id => { const p = POS[id]; return lineOf(id)==="core" ? new THREE.Vector3(p.x, BY, 0.9) : new THREE.Vector3(p.x, p.y + 1.6, 0.9); };
+  belt(new THREE.Vector3(RECV.x, BY), new THREE.Vector3(xEnd, BY));
+  belt(new THREE.Vector3(xEnd, BY), port("kit"));
+  ["collar","cage"].forEach(r => { const a = port(D.routes[r][0]), b = port(D.routes[r][1]); belt(a, b); belt(b, port("kit")); });
+  belt(port("kit"), new THREE.Vector3(SHIP.x, SHIP.y + 1.6));
+
+  // receiving pallets, one per upstream part
+  D.upstream.forEach((u,i) => { const o = box(1.0, 1.0, 0.5 + (i%3)*0.25, mat(0x6b5a3e), RECV.x - 1.6 + (i%3)*1.6, RECV.y - 2 + Math.floor(i/3)*1.7); scene.add(o); });
+  const shipStack = new THREE.Group(); shipStack.position.copy(SHIP); scene.add(shipStack);
+
+  // equipment shapes by station
+  const SHAPES = {
+    iqc: g => { g.add(box(1.8,0.8,0.05,MAT.bench,0,0,0.9)); g.add(box(0.1,0.7,0.9,MAT.cmDark,-0.8,0,0)); g.add(box(0.1,0.7,0.9,MAT.cmDark,0.8,0,0)); g.add(cyl(0.18,0.5,MAT.lum,-0.4,0,0.95)); g.add(box(0.35,0.3,0.35,MAT.cm,0.45,0,0.95)); },
+    smt: g => { g.add(box(0.9,1.1,1.3,MAT.cm,-1.1,0,0)); g.add(box(1.0,1.2,1.45,MAT.cm,0,0,0)); g.add(box(0.9,0.6,0.08,MAT.glass,0,0,1.45)); g.add(box(1.2,1.0,1.2,MAT.cmDark,1.15,0,0)); for(let i=0;i<4;i++) g.add(box(0.05,1.02,0.15,MAT.amber,0.7+i*0.3,0,1.0)); },
+    aoi: g => { g.add(box(1.3,1.1,1.5,MAT.cm)); g.add(box(1.0,0.05,0.5,MAT.glass,0,-0.56,0.8)); },
+    flash: g => { g.add(box(1.8,0.8,0.05,MAT.bench,0,0,0.9)); g.add(box(0.1,0.7,0.9,MAT.cmDark,-0.8,0,0)); g.add(box(0.1,0.7,0.9,MAT.cmDark,0.8,0,0)); g.add(box(0.8,0.5,0.25,MAT.lum,-0.3,0,0.95)); g.add(box(0.4,0.3,0.4,MAT.cmDark,0.55,0.1,0.95)); },
+    uvled: g => { g.add(box(1.2,0.9,1.0,MAT.cm)); g.add(box(1.0,0.8,0.6,MAT.glass,0,0,1.0)); g.add(box(0.5,0.4,0.05,MAT.lum,0,0,1.02)); },
+    quartz: g => { g.add(box(1.0,0.9,1.4,MAT.cm,-0.5,0,0)); g.add(box(0.8,0.9,1.0,MAT.cmDark,0.5,0,0)); g.add(box(0.7,0.6,0.08,MAT.lum,0.5,0,1.0)); },
+    cell: g => { g.add(box(1.8,0.8,0.05,MAT.bench,0,0,0.9)); g.add(box(0.1,0.7,0.9,MAT.cmDark,-0.8,0,0)); g.add(box(0.1,0.7,0.9,MAT.cmDark,0.8,0,0)); g.add(box(0.4,0.35,0.5,MAT.cm,-0.45,0,0.95)); g.add(box(0.5,0.4,0.12,MAT.lum,0.35,0,0.95)); },
+    rface: g => { g.add(box(1.4,0.8,0.05,MAT.bench,0,0,0.9)); g.add(box(0.1,0.7,0.9,MAT.cmDark,-0.6,0,0)); g.add(box(0.1,0.7,0.9,MAT.cmDark,0.6,0,0)); g.add(box(0.3,0.3,0.9,MAT.cm,0,0.1,0.95)); g.add(cyl(0.22,0.06,MAT.amber,0,-0.15,0.95)); },
+    seal: g => { g.add(box(1.7,1.4,2.0,MAT.lum)); g.add(box(0.8,0.05,0.6,MAT.glass,0,-0.71,1.0)); g.add(box(0.5,0.5,0.7,MAT.cmDark,1.15,0,0)); g.add(box(0.3,0.3,0.3,MAT.amber,0,-0.5,2.0)); },
+    leak: g => { g.add(box(1.4,0.8,0.05,MAT.bench,0,0,0.9)); g.add(box(0.1,0.7,0.9,MAT.cmDark,-0.6,0,0)); g.add(box(0.1,0.7,0.9,MAT.cmDark,0.6,0,0)); g.add(box(0.9,0.5,0.55,MAT.lum,0,0,0.95)); for(let i=0;i<4;i++) g.add(cyl(0.08,0.08,MAT.steel,-0.3+i*0.2,-0.3,0.95)); },
+    cal: g => { g.add(box(1.2,1.0,1.6,MAT.lum)); g.add(box(1.0,0.05,0.4,MAT.cmDark,0,-0.51,0.9)); },
+    burn: g => { g.add(box(2.4,0.7,0.05,MAT.cmDark,0,0,0)); for(let i=0;i<5;i++){ g.add(box(2.4,0.7,0.04,MAT.cm,0,0,0.35+i*0.38)); for(let j=0;j<10;j++) g.add(box(0.12,0.12,0.03,MAT.led,-1.08+j*0.24,-0.2,0.39+i*0.38)); } [-1.18,1.18].forEach(x => g.add(box(0.05,0.7,2.0,MAT.lum,x,0,0))); },
+    rftest: g => { g.add(box(1.4,0.8,0.05,MAT.bench,0,0,0.9)); g.add(box(0.1,0.7,0.9,MAT.cmDark,-0.6,0,0)); g.add(box(0.1,0.7,0.9,MAT.cmDark,0.6,0,0)); g.add(box(0.7,0.6,0.6,MAT.lum,-0.25,0,0.95)); g.add(box(0.35,0.3,0.3,MAT.cm,0.4,0,0.95)); },
+    pack: g => { g.add(box(1.8,0.8,0.05,MAT.bench,0,0,0.9)); g.add(box(0.1,0.7,0.9,MAT.cmDark,-0.8,0,0)); g.add(box(0.1,0.7,0.9,MAT.cmDark,0.8,0,0)); g.add(box(0.6,0.5,0.4,MAT.cm,-0.4,0,0.95)); g.add(box(0.5,0.4,0.2,MAT.kit,0.45,0,0.95)); },
+    mCollar: g => { g.add(box(3.2,1.2,1.0,MAT.cm)); g.add(box(1.0,1.2,1.7,MAT.cm,1.1,0,1.0)); g.add(box(0.9,1.0,0.8,MAT.lum,-0.2,0,1.0)); g.add(cyl(0.3,0.8,MAT.cmDark,1.1,0,2.7)); },
+    cFit: g => { g.add(box(1.4,0.8,0.05,MAT.bench,0,0,0.9)); g.add(box(0.1,0.7,0.9,MAT.cmDark,-0.6,0,0)); g.add(box(0.1,0.7,0.9,MAT.cmDark,0.6,0,0)); g.add(box(0.3,0.3,0.8,MAT.cm,-0.2,0.1,0.95)); g.add(box(0.4,0.3,0.1,MAT.lum,0.35,0,0.95)); },
+    mCage: g => { g.add(box(3.2,1.2,1.0,MAT.cm)); g.add(box(1.0,1.2,1.7,MAT.cm,1.1,0,1.0)); g.add(box(0.9,1.0,0.8,MAT.lum,-0.2,0,1.0)); g.add(cyl(0.3,0.8,MAT.cmDark,1.1,0,2.7)); },
+    insert: g => { g.add(box(0.8,0.8,1.0,MAT.cm)); g.add(box(0.3,0.3,0.9,MAT.cmDark,0,0,1.0)); g.add(box(0.5,0.4,0.08,MAT.lum,0,-0.1,1.0)); },
+    kit: g => { g.add(box(2.6,0.9,0.05,MAT.bench,0,0,0.9)); g.add(box(0.1,0.8,0.9,MAT.cmDark,-1.2,0,0)); g.add(box(0.1,0.8,0.9,MAT.cmDark,1.2,0,0)); for(let i=0;i<3;i++) g.add(box(0.45,0.35,0.3,MAT.kit,-0.7+i*0.7,0,0.95)); },
+  };
+
+  // ---------- per-station 3D groups, rebuilt when the volume changes
+  const stationRoot = new THREE.Group(); scene.add(stationRoot);
+  const pickables = [], lights = {};
+  function buildStations(){
+    while (stationRoot.children.length) stationRoot.remove(stationRoot.children[0]);
+    pickables.length = 0;
+    ORDER.forEach(id => {
+      const g = new THREE.Group(); g.position.copy(POS[id]); stationRoot.add(g);
+      const n = Math.min(M[id], 6);
+      lights[id] = [];
+      for (let k = 0; k < n; k++){
+        const m = new THREE.Group();
+        if (lineOf(id)==="core") m.position.y = k*1.9;        // extra machines stack behind the line
+        else if (id==="kit") m.position.y = k*1.3;            // extra pack benches toward the core line
+        else m.position.y = -k*1.6;                           // extra presses / benches toward the front
+        SHAPES[id](m);
+        const lamp = box(0.14,0.14,0.14, MAT.off, -0.6, -0.5, 2.15); m.add(lamp); lights[id].push(lamp);
+        m.traverse(o => { if (o.isMesh) { o.userData.sid = id; pickables.push(o); } });
+        g.add(m);
+      }
+      if (S[id].flag){ const f = cyl(0.12,0.12,MAT.amber,0.6,-0.5,2.1); g.add(f); }
+    });
+  }
+
+  // ---------- simulation state
+  let T = 0, st = {}, tokens = [], kits = 0, scrap = 0, coreScrap = 0, started = 0, releaseAcc = 0, moldStop = {};
+  const tokenRoot = new THREE.Group(); scene.add(tokenRoot);
+  const tokGeo = { core: (()=>{ const g = new THREE.CylinderGeometry(0.16,0.16,0.09,16); g.rotateX(Math.PI/2); return g; })(), collar: (()=>{ const g = new THREE.CylinderGeometry(0.2,0.2,0.14,16); g.rotateX(Math.PI/2); return g; })(), cage: (()=>{ const g = new THREE.CylinderGeometry(0.17,0.17,0.12,8); g.rotateX(Math.PI/2); return g; })(), kit: new THREE.BoxGeometry(0.42,0.32,0.26) };
+  function rebuild(){
+    sizeAll(); buildStations();
+    T = 0; kits = 0; scrap = 0; started = 0; releaseAcc = 0;
+    tokens.forEach(t => tokenRoot.remove(t.mesh)); tokens = [];
+    while (shipStack.children.length) shipStack.remove(shipStack.children[0]);
+    st = {}; ORDER.forEach(id => st[id] = {q:0, wait:0, mach:Array.from({length:M[id] * (S[id].slots ? S[id].b : 1)}, () => ({until:0, n:0, busy:false})), busyT:0, pass:0, rw:0, scrap:0});
+    coreScrap = 0;
+    st.kit.qc = 0; st.kit.qcol = 0; st.kit.qcag = 0;
+    renderTables(); select(sel || "seal", true);
+  }
+  const gauss = () => { let u = 0, v = 0; while(!u) u = Math.random(); while(!v) v = Math.random(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); };
+  const releaseRate = () => vol / (P.days * P.shifts * P.shiftHours * 3600) / downY("iqc") * 1.02; // core starts per line-second
+  function spawnToken(kind, a, b){
+    if (tokens.length > 90 || !renderer) return;
+    const m = new THREE.Mesh(tokGeo[kind], MAT[kind]); tokenRoot.add(m); tokens.push({mesh:m, a, b, t:0});
+  }
+  function hand(id, n){ // n good units leave station id
+    if (n <= 0) return;
+    const nx = nextOf(id);
+    if (!nx){ kits += n; return; }
+    if (nx === "kit"){ const l = lineOf(id); st.kit[l==="core"?"qc":l==="collar"?"qcol":"qcag"] += n; }
+    else st[nx].q += n;
+    spawnToken(lineOf(id)==="core" ? "core" : lineOf(id)==="kit" ? "kit" : lineOf(id), port(id), port(nx || id));
+  }
+  function step(dt){
+    // release Cores into IQC at the planned rate; molds run until the kitting buffer is full
+    releaseAcc += releaseRate() * dt; const r = Math.floor(releaseAcc); if (r > 0){ st.iqc.q += r; started += r; releaseAcc -= r; }
+    const BUF = 400;
+    ["mCollar","mCage"].forEach(id => { const full = (id==="mCollar"? st.kit.qcol + st.cFit.q : st.kit.qcag + st.insert.q) > BUF; st[id].q = full ? 0 : Math.max(st[id].q, 4 * M[id]); });
+    st.kit.q = Math.min(st.kit.qc, st.kit.qcol, st.kit.qcag);
+    T += dt;
+    ORDER.forEach(id => {
+      const s = S[id], z = st[id], y = yEff(s);
+      z.wait = z.q > 0 ? z.wait + dt : 0;
+      z.mach.forEach(m => {
+        if (m.busy && T >= m.until){
+          m.busy = false; let good = 0;
+          for (let i = 0; i < m.n; i++){ if (Math.random() < y) good++; else if (Math.random() < s.rw){ if (id==="kit"){ st.kit.qc++; st.kit.qcol++; st.kit.qcag++; } else z.q++; z.rw++; } else { z.scrap++; scrap++; if (lineOf(id)==="core") coreScrap++; } }
+          z.pass += good; hand(id, good);
+        }
+        // Batch stations wait for a full batch, or start a partial one after waiting ~1.5× the expected fill time.
+        const b = s.slots ? 1 : s.b, fillWait = 1.5 * b / releaseRate();
+        if (!m.busy && z.q > 0 && (z.q >= b || z.wait >= fillWait)){
+          const n = Math.min(b, z.q);
+          z.q -= n; if (id==="kit"){ st.kit.qc -= n; st.kit.qcol -= n; st.kit.qcag -= n; }
+          m.n = n; m.busy = true; m.until = T + Math.max(0.3, s.cyc * (1 + 0.15*gauss())) / P.oee; z.wait = 0;
+        }
+        if (m.busy) z.busyT += dt;
+      });
+    });
+  }
+
+  // ---------- selection + panels
+  let sel = null;
+  const util = id => T > 0 ? st[id].busyT / (T * st[id].mach.length) : 0;
+  function bottleneck(){ let b = null, u = -1; ORDER.forEach(id => { const x = util(id); if (x > u){ u = x; b = id; } }); return b; }
+  function select(id, noFly){
+    sel = id; const s = S[id], m = M[id];
+    const eqRows = s.equipment.map(e => `<tr><td>${esc(e.name)}</td><td><span class="chip${isLumora(e.owner)?" lum":""}">${esc(e.owner)}</span></td><td class="n">${money(e.cost)}</td><td class="n">× ${m}</td></tr>`).join("");
+    const tlRows = s.tooling.map(t => `<tr><td>${esc(t.name)}</td><td><span class="chip${isLumora(t.owner)?" lum":""}">${esc(t.owner)}</span></td><td class="n">${t.cost ? money(t.cost) : "in-house"}</td><td>${esc(t.lead)}</td></tr>`).join("");
+    $("detail").innerHTML = `
+      <div>
+        <h3>Station ${ORDER.indexOf(id)+1} of ${ORDER.length} · ${esc(lineOf(id))} line</h3>
+        <h2 style="margin-bottom:6px">${esc(s.name)} ${s.new?'<span class="chip new">new vs sim</span>':""} ${s.flag?`<span class="chip flag">${esc(s.flag)}</span>`:""}</h2>
+        <p>${esc(s.process)}</p>
+        <h3>Equipment · ${m} needed at ${vol.toLocaleString("en-US")}/mo</h3>
+        <table><thead><tr><th>Item</th><th>Owner</th><th class="n">Each</th><th class="n">Qty</th></tr></thead><tbody>${eqRows}</tbody></table>
+        <h3>Custom tooling and fixtures</h3>
+        <table><thead><tr><th>Item</th><th>Owner</th><th class="n">Est.</th><th>Lead</th></tr></thead><tbody>${tlRows}</tbody></table>
+      </div>
+      <div>
+        <h3>Live at this station</h3>
+        <div class="stats" id="sstats"></div>
+        <h3>Quality gate</h3>
+        <div class="gate">${esc(s.gate)}</div>
+        <h3>Supplier considerations</h3>
+        <ul class="consider">${s.consider.map(c => `<li>${esc(c)}</li>`).join("")}</ul>
+        <h3>Process numbers</h3>
+        <p style="font-family:var(--mono);font-size:12px;color:var(--muted)">Cycle ${s.cyc >= 3600 ? (s.cyc/3600)+" h" : s.cyc+" s"} · batch ${s.b} · first-pass yield ${pct(yEff(s))}${phase==="npi"?" (NPI)":""} · rework share ${pct(s.rw)} · ${s.ops} operator${s.ops===1?"":"s"} per machine</p>
+      </div>`;
+    document.querySelectorAll("#all tbody tr").forEach(tr => tr.classList.toggle("sel", tr.dataset.id === id));
+    labelEls.forEach(l => l.el.classList.toggle("sel", l.id === id));
+    if (!noFly) fly(POS[id]);
+    liveStats();
+  }
+  function liveStats(){
+    const el = $("sstats"); if (!el || !sel) return; const z = st[sel];
+    el.innerHTML = `<div><span>Queue</span>${Math.max(0, sel==="kit" ? st.kit.q : z.q).toLocaleString("en-US")}</div><div><span>Utilization</span>${pct(util(sel))}</div><div><span>Passed</span>${z.pass.toLocaleString("en-US")}</div><div><span>Rework / scrap</span>${z.rw} / ${z.scrap}</div>`;
+  }
+  function renderTables(){
+    $("all-vol").textContent = vol.toLocaleString("en-US");
+    let lt = 0, le = 0, ce = 0;
+    $("all").querySelector("tbody").innerHTML = ORDER.map((id,i) => {
+      const s = S[id], m = M[id];
+      s.equipment.forEach(e => { if (isLumora(e.owner)) le += e.cost*m; else ce += e.cost*m; });
+      const tool = s.tooling.reduce((a,t) => a + t.cost, 0) * m; lt += tool;
+      return `<tr data-id="${id}"><td>${i+1}</td><td><b>${esc(s.short)}</b> ${s.new?'<span class="chip new">new</span>':""} ${s.flag?`<span class="chip flag">${esc(s.flag)}</span>`:""}<br><span style="color:var(--muted)">${esc(s.name)}</span></td><td class="n">${m}</td><td>${s.equipment.map(e => `${esc(e.name)} <span class="chip${isLumora(e.owner)?" lum":""}">${esc(e.owner)}</span>`).join("<br>")}</td><td>${s.tooling.map(t => esc(t.name)).join("<br>")}</td><td class="n">${tool ? money(tool) : "—"}</td><td>${esc(s.consider[0])}</td></tr>`;
+    }).join("");
+    $("totals").innerHTML = `<tr><td>Lumora-owned tooling and fixtures</td><td class="n">${money(lt)}</td></tr><tr><td>Lumora-owned test rigs and equipment</td><td class="n">${money(le)}</td></tr><tr><td>CM's own equipment (in their hourly rate)</td><td class="n">${money(ce)}</td></tr>`;
+    $("up").querySelector("tbody").innerHTML = D.upstream.map(u => `<tr><td>${esc(u.name)}</td><td>${esc(S[u.feeds].short)}</td><td>${esc(u.lead)}</td><td>${esc(u.consider)}</td></tr>`).join("");
+    document.querySelectorAll("#all tbody tr").forEach(tr => tr.onclick = () => { select(tr.dataset.id); stage.scrollIntoView({behavior: reduce ? "auto" : "smooth", block:"center"}); });
+  }
+
+  // ---------- labels
+  const labelsEl = $("labels"), labelEls = [];
+  ORDER.forEach((id,i) => {
+    const el = document.createElement("div"); el.className = "lbl" + (S[id].flag ? " flag" : ""); el.tabIndex = 0; el.setAttribute("role","button");
+    el.onclick = () => select(id); el.onkeydown = e => { if (e.key==="Enter"||e.key===" "){ e.preventDefault(); select(id); } };
+    labelsEl.appendChild(el); labelEls.push({id, el, h: lineOf(id)==="core" ? [2.5, 3.5, 4.5][i%3] : 3.4});
+  });
+  const zoneEls = zoneLabels.map(z => { const el = document.createElement("div"); el.className = "zone"; el.textContent = z.n; labelsEl.appendChild(el); return {el, p:z.p}; });
+  const tmp = new THREE.Vector3();
+  function project(p, el){
+    tmp.copy(p).project(camera);
+    if (tmp.z > 1 || Math.abs(tmp.x) > 1.05 || Math.abs(tmp.y) > 1.05){ el.style.display = "none"; return; }
+    el.style.display = ""; el.style.left = ((tmp.x+1)/2*stage.clientWidth) + "px"; el.style.top = ((1-tmp.y)/2*stage.clientHeight) + "px";
+  }
+  function updateLabels(){
+    const bn = T > 600 ? bottleneck() : null;
+    const far = controls ? camera.position.distanceTo(controls.target) > 38 : false; // zoomed out: names only
+    labelEls.forEach(l => {
+      const u = util(l.id), m = M[l.id];
+      l.el.innerHTML = `<b>${esc(S[l.id].short)}</b>${m>1?` ×${m}`:""}${far ? "" : ` <span class="u">${pct(u)}</span>`}`;
+      l.el.style.setProperty("--u", l.id===bn ? "var(--red)" : u > 0.85 ? "var(--amber)" : "var(--green)");
+      project(new THREE.Vector3(POS[l.id].x, POS[l.id].y, l.h), l.el);
+    });
+    zoneEls.forEach(z => project(z.p, z.el));
+  }
+
+  // ---------- camera
+  const OVER = [new THREE.Vector3(xEnd*0.5+2, -50, 16), new THREE.Vector3(xEnd*0.5+2, -3, 0)];
+  let tween = null;
+  function fly(p){
+    if (!controls) return;
+    const pos = new THREE.Vector3(p.x + 4, p.y - 11, 7.5), tg = new THREE.Vector3(p.x, p.y, 1.2);
+    if (reduce){ camera.position.copy(pos); controls.target.copy(tg); return; }
+    tween = {p0:camera.position.clone(), t0:controls.target.clone(), p1:pos, t1:tg, s:performance.now()};
+  }
+  $("overview").onclick = () => { if(!controls) return; tween = {p0:camera.position.clone(), t0:controls.target.clone(), p1:OVER[0], t1:OVER[1], s:performance.now()}; };
+  if (controls){ camera.position.copy(OVER[0]); controls.target.copy(OVER[1]); controls.addEventListener("start", () => tween = null); }
+
+  // click to pick
+  if (renderer){
+    const ray = new THREE.Raycaster(), mv = new THREE.Vector2(); let down = null;
+    renderer.domElement.addEventListener("pointerdown", e => down = [e.clientX, e.clientY]);
+    renderer.domElement.addEventListener("pointerup", e => {
+      if (!down || Math.hypot(e.clientX-down[0], e.clientY-down[1]) > 5) return;
+      const r = renderer.domElement.getBoundingClientRect(); mv.set((e.clientX-r.left)/r.width*2-1, -(e.clientY-r.top)/r.height*2+1);
+      ray.setFromCamera(mv, camera); const hit = ray.intersectObjects(pickables, false)[0]; if (hit) select(hit.object.userData.sid);
+    });
+  }
+
+  // ---------- KPIs
+  function kpis(){
+    const hrs = T/3600, days = hrs / P.shiftHours, tgt = vol / (P.days * P.shifts * P.shiftHours);
+    const wip = ORDER.reduce((a,id) => a + (id==="kit" ? 0 : st[id].q) + st[id].mach.reduce((b,m) => b + (m.busy ? m.n : 0), 0), 0) + st.kit.qc;
+    const bn = bottleneck();
+    const items = [
+      ["Line time", `${days.toFixed(1)} d`, `${hrs.toFixed(0)} line-hours`],
+      ["Kits shipped", kits.toLocaleString("en-US"), `${started.toLocaleString("en-US")} Cores started`],
+      ["Kits / line-hour", hrs > 5 ? (kits/hrs).toFixed(1) : "warming up", `target ${tgt.toFixed(1)} for ${vol.toLocaleString("en-US")}/mo`],
+      ["Core WIP", wip.toLocaleString("en-US"), "burn-in racks hold the most"],
+      ["Core scrap", coreScrap.toLocaleString("en-US"), started ? pct(coreScrap/started) + " of Cores started" : "—"],
+      ["Bottleneck", T > 600 ? esc(S[bn].short) : "—", T > 600 ? pct(util(bn)) + " utilized" : "needs a few line-hours"],
+    ];
+    $("kpis").innerHTML = items.map(([k,v,s]) => `<div class="kpi"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
+    $("clock").innerHTML = `<b>${phase==="npi"?"NPI":"Mature"}</b> · ${vol.toLocaleString("en-US")}/mo · ${speed}× · day ${Math.floor(days)+1}`;
+  }
+
+  // ---------- loop
+  function size(){ if (!renderer) return; const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w/h; camera.updateProjectionMatrix(); }
+  if (renderer) new ResizeObserver(size).observe(stage);
+  // #warm=N runs N line-hours before showing (for stills); #station=id opens a station
+  const hp = new URLSearchParams(location.hash.slice(1));
+  rebuild(); size();
+  if (hp.has("vol") && P.volumes.includes(+hp.get("vol"))){ vol = +hp.get("vol"); volSeg.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.v === vol)); rebuild(); }
+  if (hp.has("warm")){ const n = Math.min(400, +hp.get("warm")||0) * 3600; for (let t = 0; t < n; t += 2) step(2); }
+  if (hp.has("station") && S[hp.get("station")]) select(hp.get("station"), !hp.has("fly"));
+  let last = performance.now(), lastUi = 0;
+  (function loop(now){
+    const real = Math.min(0.05, (now-last)/1000); last = now;
+    if (playing){ let left = real * speed; while (left > 0){ const d = Math.min(2, left); step(d); left -= d; } }
+    // tokens travel in ~0.9 s of real time
+    for (let i = tokens.length-1; i >= 0; i--){ const t = tokens[i]; t.t += real/0.9; if (t.t >= 1){ tokenRoot.remove(t.mesh); tokens.splice(i,1); continue; } t.mesh.position.lerpVectors(t.a, t.b, t.t); t.mesh.position.z = 0.95; }
+    ORDER.forEach(id => (lights[id]||[]).forEach((l,k) => { const m = st[id].mach[k * (S[id].slots ? S[id].b : 1)]; l.material = m && m.busy ? MAT.on : MAT.off; }));
+    const want = Math.min(24, Math.floor(kits / Math.max(1, vol/2000) / 20));
+    while (shipStack.children.length < want){ const i = shipStack.children.length; shipStack.add(box(0.9,0.7,0.5,MAT.kit,(i%3-1)*1.0,Math.floor(i/3)%2*0.9-0.4,Math.floor(i/6)*0.52)); }
+    if (tween && controls){ const k = Math.min(1,(now-tween.s)/1200), e = k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2; camera.position.lerpVectors(tween.p0,tween.p1,e); controls.target.lerpVectors(tween.t0,tween.t1,e); if (k>=1) tween = null; }
+    if (now - lastUi > 250){ kpis(); liveStats(); lastUi = now; }
+    if (renderer){ controls.update(); renderer.render(scene, camera); updateLabels(); }
+    requestAnimationFrame(loop);
+  })(performance.now());
+}
+})();
+</script>
