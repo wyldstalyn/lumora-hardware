@@ -95,6 +95,17 @@ section>*{min-width:0}
 .seg.views{display:flex;flex-wrap:wrap}
 .bar3d{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}
 .bar3d .xr{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.seg.c3{grid-template-columns:repeat(3,1fr)}
+.stamp{display:inline-block;margin-top:10px;font-family:var(--mono);font-size:.72rem;color:var(--hero-muted)}
+.tornado{display:grid;grid-template-columns:minmax(150px,1.3fr) 3fr;gap:6px 12px;align-items:center;font-size:.85rem}
+.tornado .lab{line-height:1.25}.tornado .lab small{display:block;color:var(--muted);font-size:.75rem}
+.tornado .track{position:relative;height:26px;background:var(--band);border-radius:4px}
+.tornado .lo,.tornado .hi{position:absolute;top:3px;height:20px}
+.tornado .lo{background:var(--ok);border-radius:4px 0 0 4px}.tornado .hi{background:var(--err);border-radius:0 4px 4px 0}
+.tornado .base{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.tornado .v{position:absolute;top:5px;font-family:var(--mono);font-size:.72rem;color:var(--ink);white-space:nowrap}
+@media (max-width:640px){.tornado{grid-template-columns:1fr}}
+.grid-cl td.best{font-weight:700;color:var(--ok)}
 .seg.cams{grid-template-columns:repeat(3,auto)}.seg.xrscale{grid-template-columns:repeat(2,auto)}
 .seg.cams button,.seg.xrscale button,.seg.q3d button{padding:5px 11px}
 .seg.q3d{grid-template-columns:repeat(2,auto)}
@@ -203,7 +214,8 @@ textarea{width:100%;min-height:90px;font-family:var(--mono);font-size:.74rem;bac
     <h1 id="hero-title">Lumora <em>Factory Simulator</em></h1>
     <p id="hero-lede">The planned production line for the Core and its Starter Kit, station by station. Change the volume, yields, shifts or sealing method and watch the bottleneck, work in progress and cost per kit move.</p>
     <div class="banner"><b>ESTIMATES</b><span>Nothing is manufactured yet. Every cycle time, yield, rate and price below is a planning estimate from the concept BOM and typical contract-manufacturer figures, not a quote or a measurement. Each one is editable.</span></div>
-    <div class="links"><a href="https://github.com/wyldstalyn/lumora-hardware/tree/main/sim" target="_blank" rel="noopener">Source on GitHub</a><a href="#stations">Station assumptions</a><a href="#cost">Cost per kit</a><a href="#scale">1k → 50k</a><a href="#funding">Funding the factory</a><a href="#check">Plan check</a></div>
+    <span class="stamp" id="stamp"></span>
+    <div class="links"><a href="https://github.com/wyldstalyn/lumora-hardware/tree/main/sim" target="_blank" rel="noopener">Source on GitHub</a><a href="#stations">Station assumptions</a><a href="#cost">Cost per kit</a><a href="#sens">What moves it</a><a href="#scale">1k → 50k</a><a href="#funding">Funding the factory</a><a href="#check">Plan check</a></div>
   </div>
 </header>
 
@@ -243,23 +255,50 @@ textarea{width:100%;min-height:90px;font-family:var(--mono);font-size:.74rem;bac
       </div>
       <small id="mode-note">Pay a CM per machine-hour plus margin; own only the custom tooling.</small>
     </div>
+    <div class="ctl">
+      <span class="lbl">Final assembly in <span class="flag">decision</span></span>
+      <div class="seg c3" role="group" aria-label="Country of final assembly">
+        <button type="button" id="cty-cn" aria-pressed="true">China</button>
+        <button type="button" id="cty-vn" aria-pressed="false">Vietnam</button>
+        <button type="button" id="cty-mx" aria-pressed="false">Mexico</button>
+      </div>
+      <small id="cty-note"></small>
+    </div>
+    <div class="ctl">
+      <span class="lbl">UV‑C LED tier <span class="flag">decision</span></span>
+      <div class="seg" role="group" aria-label="UV-C LED tier">
+        <button type="button" id="led-cn" aria-pressed="true">Chinese 10–15 mW</button>
+        <button type="button" id="led-t1" aria-pressed="false">Tier‑1 20–40 mW</button>
+      </div>
+      <small id="led-note"></small>
+    </div>
+    <div class="ctl">
+      <span class="lbl">Bluetooth</span>
+      <div class="seg" role="group" aria-label="Bluetooth radio">
+        <button type="button" id="ble-soc" aria-pressed="true">Bare SoC</button>
+        <button type="button" id="ble-module" aria-pressed="false">Certified module</button>
+      </div>
+      <small id="ble-note"></small>
+    </div>
+    <label class="chk" for="ramp"><input type="checkbox" id="ramp" checked> NPI ramp (new-line OEE and scrap)</label>
+    <small class="st-note" id="ramp-note" style="display:block;margin-top:-4px"></small>
     <label class="chk" for="auto"><input type="checkbox" id="auto" checked> Size machines to demand automatically</label>
     <hr>
     <span class="eyebrow">Global assumptions <span class="est">est.</span></span>
-    <div class="ctl"><label for="g-labor">Labor, $/h loaded</label><input class="numin" type="number" id="g-labor" step="0.5" min="0"><small>Default: Shenzhen CM, fully loaded. US ≈ $38.</small></div>
+    <div class="ctl"><label for="g-labor">Labor, $/h loaded</label><input class="numin" type="number" id="g-labor" step="0.5" min="0"><small>Set by the country above. Shenzhen CM ≈ $6.5, Vietnam $3–5, Mexico $5–8, US ≈ $38.</small></div>
     <div class="ctl"><label for="g-days">Working days / month</label><input class="numin" type="number" id="g-days" step="1" min="1" max="31"></div>
     <div class="ctl"><label for="g-umax">Max planned utilization</label><input class="numin" type="number" id="g-umax" step="0.01" min="0.3" max="1"><small>Auto-sizing adds a machine above this load.</small></div>
     <div class="ctl"><label for="g-prem">Extra-shift wage premium</label><input class="numin" type="number" id="g-prem" step="0.01" min="0"></div>
     <div class="ctl"><label for="g-bomexp">BOM volume curve exponent</label><input class="numin" type="number" id="g-bomexp" step="0.01" min="0" max="0.5"><small>Parts cost × (volume / 10k)^−exp. 0.08 → +20% at 1k, −12% at 50k.</small></div>
     <div class="ctl"><label for="g-amort">Tooling amortized over (months)</label><input class="numin" type="number" id="g-amort" step="1" min="1"></div>
     <div class="ctl"><label for="g-chg">CM changeover allowance</label><input class="numin" type="number" id="g-chg" step="0.05" min="0"><small>A CM bills hours used plus this share for setups and minimum runs.</small></div>
-    <div class="ctl"><label for="g-margin">CM margin on ex-works cost</label><input class="numin" type="number" id="g-margin" step="0.01" min="0"></div>
+    <div class="ctl"><label for="g-margin">CM profit margin (12–15% typical)</label><input class="numin" type="number" id="g-margin" step="0.01" min="0"></div>
     <div class="ctl"><label for="g-own">Own-line overhead, $/month</label><input class="numin" type="number" id="g-own" step="1000" min="0"><small>Building, quality and process engineers, planning.</small></div>
     <div class="ctl"><label for="g-depr">Equipment depreciation (months)</label><input class="numin" type="number" id="g-depr" step="1" min="1"></div>
     <div class="ctl"><label for="g-target">Target landed kit cost, $</label><input class="numin" type="number" id="g-target" step="0.5" min="0"><small>Concept dossier estimate: ≈ $26.</small></div>
     <hr>
-    <div class="quick" style="flex-wrap:wrap"><button type="button" id="reset">Reset all</button><button type="button" id="copy">Copy scenario</button><button type="button" id="paste-toggle">Load scenario</button></div>
-    <div id="paste-box" hidden class="ctl"><textarea id="paste" aria-label="Scenario JSON" placeholder="Paste scenario JSON here"></textarea><button type="button" class="btn primary" id="paste-apply">Apply scenario</button><small id="paste-msg" role="status"></small></div>
+    <div class="quick" style="flex-wrap:wrap"><button type="button" id="reset">Reset all</button><button type="button" id="copy">Copy scenario</button><button type="button" id="csv">Assumptions CSV</button><button type="button" id="paste-toggle">Load scenario</button></div>
+    <div id="paste-box" hidden class="ctl"><textarea id="paste" aria-label="Scenario JSON or CSV" placeholder="Paste scenario JSON here"></textarea><button type="button" class="btn primary" id="paste-apply">Apply scenario</button><small id="paste-msg" role="status"></small></div>
   </aside>
 
   <main>
@@ -314,6 +353,7 @@ textarea{width:100%;min-height:90px;font-family:var(--mono);font-size:.74rem;bac
               <button type="button" class="btn" id="xr-ar" hidden>Enter AR</button>
             </div>
             <p class="xrmsg" id="xrmsg"></p>
+            <small class="st-note" style="margin:0">What the line builds: <a href="https://claude.ai/artifact/UoFLZ5xPmStekrQRVgRX9r" target="_blank" rel="noopener">product renders</a> (<a href="https://claude.ai/artifact/UoFLZ5xPmStekrQRVgRX9r#step=6&amp;t=0.6" target="_blank" rel="noopener">inside the Core</a>) · <a href="https://claude.ai/artifact/TpXAuzB3YWCxequLhWUGgE" target="_blank" rel="noopener">19-station line run</a> · source in <code>renders/</code></small>
           </div>
           <div class="gl3d" id="gl3d">
             <div class="hint3d" id="hint3d"></div>
@@ -365,6 +405,19 @@ textarea{width:100%;min-height:90px;font-family:var(--mono);font-size:.74rem;bac
       </div>
     </section>
 
+    <section id="sens" aria-labelledby="h-sens">
+      <div class="sec-head"><h2 id="h-sens">What moves the landed cost</h2><p>Each bar changes one assumption between a low and a high case and keeps everything else as set above. Green is the cheaper end, red the dearer one. <span class="est">est.</span></p></div>
+      <div class="cost-grid">
+        <div class="card"><div class="sec-head"><h3>Sensitivity at this plan</h3><span class="num" id="sens-base"></span></div><div class="tornado" id="tornado"></div></div>
+        <div class="card"><h3>The key decision: country × LED tier</h3><p class="st-note">Landed kit cost at <span id="cl-vol"></span> kits / month with every other setting as above. Tariffs as of <span id="cl-asof"></span>; HTS 8421.21.0000 (CBP ruling N305669). Mexico at 0% needs USMCA origin.</p>
+          <div class="tbl" style="border:0"><table id="cl-grid" class="grid-cl"><thead></thead><tbody></tbody></table></div>
+          <p class="st-note" id="cl-note"></p>
+          <div class="quick"><button type="button" id="csv2" class="btn">Download all assumptions (CSV)</button></div>
+          <div id="csv-box" hidden class="ctl"><textarea id="csv-text" aria-label="Assumptions CSV" rows="8"></textarea><small>If no file was saved (embedded viewers block downloads), copy the CSV above into a spreadsheet.</small></div>
+        </div>
+      </div>
+    </section>
+
     <section id="scale" aria-labelledby="h-scale">
       <div class="sec-head"><h2 id="h-scale">What it takes to scale</h2><p>Each column re-sizes the line for that volume and picks the shift pattern with the lowest landed cost, keeping your other assumptions. <span class="est">est.</span></p></div>
       <div class="tbl"><table id="scale-table"><thead></thead><tbody></tbody></table></div>
@@ -387,6 +440,7 @@ textarea{width:100%;min-height:90px;font-family:var(--mono);font-size:.74rem;bac
           <div class="row"><label for="f-platform">Platform fee (0.05 = 5%)</label><input type="number" id="f-platform" data-f="platform" step="0.005" min="0"></div>
           <div class="row"><label for="f-processing">Payment processing</label><input type="number" id="f-processing" data-f="processing" step="0.005" min="0"></div>
           <div class="row"><label for="f-ads">Campaign ads, share of pledges</label><input type="number" id="f-ads" data-f="ads" step="0.01" min="0"></div>
+          <div class="row"><label for="f-warranty">Warranty reserve, share of pledges</label><input type="number" id="f-warranty" data-f="warranty" step="0.01" min="0"></div>
           <div class="row"><label for="f-fulfil">Fulfillment + postage, $/backer</label><input type="number" id="f-fulfil" data-f="fulfil" step="0.5" min="0"></div>
           <div class="row"><label for="f-mailer">Shipping mailer, $/backer</label><input type="number" id="f-mailer" data-f="mailer" step="0.1" min="0"></div>
           <div class="row"><label for="f-shipCharge">Shipping charged to backer (US), $</label><input type="number" id="f-shipCharge" data-f="shipCharge" step="1" min="0"></div>
@@ -446,39 +500,81 @@ const GLOBAL_DEFAULTS = {
   oee: 0.80,
   defectScale: 1,
   uMax: 0.85,
+  country: "cn",       // country of final assembly: sets labor, duty and freight below (all still editable)
   laborRate: 6.5,      // $/h fully loaded, Shenzhen CM
   shiftPremium: 0.15,  // per extra shift
   bomExp: 0.08,
   amortMonths: 36,
-  cmMargin: 0.08,
+  cmMargin: 0.12,      // CM profit on materials + markup + conversion
+  matMarkup: 0.05,     // CM handling markup on materials it buys
+  aqlKit: 0.05,        // third-party pre-shipment AQL inspection, $ per kit
+  ledTier: "cn",       // "cn" Chinese 10–15 mW | "t1" tier-1 20–40 mW (sets the LED BOM line)
+  ble: "soc",          // "soc" bare nRF52 SoC | "module" pre-certified module (sets the MCU BOM line and FCC budget)
+  ramp: true,          // NPI ramp: OEE, defects and margin depend on volume
   cmChangeover: 0.25,  // CM bills used hours + 25% for setup, changeover and minimum run
   ownOverhead: 60000,
   deprMonths: 60,
-  freightKit: 0.85,    // $ per kit, sea freight + drayage + customs broker, China → US warehouse
-  dutyPct: 0.10,       // duty + tariff on customs value; depends on HTS code and current US tariffs
+  freightKit: 1.00,    // $ per kit, sea freight + UN3481 battery surcharge + drayage + customs broker → US warehouse
+  dutyPct: 0.375,      // duty + tariffs on customs value; see COUNTRIES
   target: 26,
   seal: "laser",       // "laser" | "us"
   mode: "cm",          // "cm" | "own"
   auto: true,
 };
 
+// Country of final assembly. Duty is the all-in US rate assumed for HTS 8421.21.0000 (CBP ruling N305669)
+// as of TARIFF_ASOF; tariffs change often, so check before quoting. Mexico's 0% assumes the kit qualifies under USMCA rules of origin.
+const TARIFF_ASOF = "Dec 2026";
+const COUNTRIES = {
+  cn:{label:"China",   laborRate:6.5, dutyPct:0.375, freightKit:1.00, transitWk:5, note:"Shenzhen CM. Parts mostly local."},
+  vn:{label:"Vietnam", laborRate:4.5, dutyPct:0.125, freightKit:1.05, transitWk:5, note:"Same parts shipped in from China; labor $3–5/h."},
+  mx:{label:"Mexico",  laborRate:6.5, dutyPct:0,     freightKit:0.70, transitWk:1, note:"Truck to a US warehouse. Parts shipped in from Asia; 0% only if USMCA origin rules are met."},
+};
+function setCountry(g, id){ const c = COUNTRIES[id]; if(!c) return g; g.country = id; g.laborRate = c.laborRate; g.dutyPct = c.dutyPct; g.freightKit = c.freightKit; return g; }
+// UV-C LED tiers (4 LEDs per Core, 2 per face)
+const LED_TIERS = {
+  cn:{label:"Chinese 10–15 mW", perLed:1.40},
+  t1:{label:"Tier‑1 20–40 mW",  perLed:3.00},
+};
+const BLE_OPTIONS = {
+  soc:   {label:"Bare SoC",  mcu:2.20, fcc:20000, fccNote:"Bare nRF52 SoC on our own RF layout: full FCC 15.247 intentional-radiator testing plus RF exposure ($15–25k)."},
+  module:{label:"Module",    mcu:3.60, fcc:12500, fccNote:"Pre-certified BLE module: Part 15B/SDoC plus the Bluetooth SIG listing ($10–15k)."},
+};
+/** NPI ramp: a new line runs at lower OEE and higher scrap at first. Factors are log-interpolated by monthly volume. */
+const RAMP = { at:[2000, 10000, 50000], oee:[0.75, 0.9375, 1], defect:[1.3, 1, 0.65], margin:[0.03, 0, 0] };
+function rampAt(v, ys){
+  const xs = RAMP.at, lv = Math.log(Math.max(1, v));
+  if(v <= xs[0]) return ys[0];
+  for(let i=1;i<xs.length;i++) if(v <= xs[i]){ const t = (lv - Math.log(xs[i-1])) / (Math.log(xs[i]) - Math.log(xs[i-1])); return ys[i-1] + t*(ys[i]-ys[i-1]); }
+  return ys[ys.length-1];
+}
+function rampG(g){
+  if(!g.ramp) return g;
+  const v = g.demand;
+  return {...g, oee: g.oee * rampAt(v, RAMP.oee), defectScale: g.defectScale * rampAt(v, RAMP.defect), cmMargin: g.cmMargin + rampAt(v, RAMP.margin), _ramp:{oee:rampAt(v,RAMP.oee), defect:rampAt(v,RAMP.defect), margin:rampAt(v,RAMP.margin)}};
+}
+
 // line: core | collar | cage | kit.  mat = material $ added at this station (at 10k/mo pricing).
 // cyc = s per machine cycle, b = units per cycle, y = first-pass yield, rw = share of failures reworked,
 // ops = operators per machine, rate = CM $/machine-hour, capex = equipment $ per machine (own line),
 // tool = custom tooling/fixtures $ per machine, cv = cycle-time variability (for the run + queueing).
 const STATION_DEFAULTS = [
+  {id:"iqc",    line:"core", short:"Incoming QC",    name:"Incoming quality control (IQC)", cyc:4, b:1,   y:.998, rw:0,  ops:1,   rate:8,   capex:25000,  tool:2500,  mat:0,    cv:.30,
+   note:"Lot sampling per ANSI Z1.4 (Level II, AQL 0.65 for LEDs and cells), averaged per unit. LED radiant flux and peak wavelength per lot; cell OCV/IR on 100%. Most CMs don't own a UV‑C radiometer, so the $18k sphere is Lumora-supplied."},
   {id:"smt",    line:"core", short:"SMT",            name:"Core PCB SMT assembly",        cyc:48,  b:8,   y:.985, rw:.7, ops:1,   rate:45,  capex:280000, tool:3000,  mat:3.90, cv:.10,
-   note:"8-up panel at a CM: nRF52 module, LED driver, charger, hall, water and IMU sensors. Materials: MCU+driver $2.20, sensors $1.10, bare PCB $0.60."},
+   note:"8-up panel at a CM: nRF52 module, LED driver, charger, hall, water and IMU sensors. Materials: MCU+driver (bare SoC $2.20 or module $3.60), sensors $1.10, bare PCB $0.60."},
   {id:"aoi",    line:"core", short:"AOI",            name:"AOI inspection",               cyc:32,  b:8,   y:.99,  rw:.8, ops:.5,  rate:12,  capex:70000,  tool:1000,  mat:0,    cv:.10,
    note:"Inline optical inspection after reflow. Confirmed defects go to a hot-air rework bench."},
   {id:"flash",  line:"core", short:"Flash + test",   name:"Depanel, flash & functional test", cyc:40, b:4, y:.98,  rw:.6, ops:1,   rate:6,   capex:20000,  tool:9000,  mat:0,    cv:.20,
    note:"4-nest bed-of-nails fixture: program the nRF52, BLE RSSI, charger and LED-driver current checks."},
-  {id:"uvled",  line:"core", short:"UV-C LEDs",      name:"UV‑C LED & photodiode placement", cyc:30, b:1,  y:.985, rw:.5, ops:1,   rate:18,  capex:60000,  tool:3000,  mat:4.80, cv:.20,
-   note:"2 × 275 nm 3535 LEDs per face plus the UV photodiode, second reflow on the face boards. LEDs are the costliest parts ($4.80/unit), so scrap here hurts most."},
-  {id:"quartz", line:"core", short:"Quartz bond",    name:"Quartz window bonding",        cyc:180, b:12,  y:.97,  rw:.4, ops:1,   rate:6,   capex:25000,  tool:6000,  mat:1.40, cv:.25, flag:"design decision",
+  {id:"uvled",  line:"core", short:"UV-C LEDs",      name:"UV‑C LED & photodiode placement", cyc:30, b:1,  y:.985, rw:.5, ops:1,   rate:18,  capex:60000,  tool:3000,  mat:5.60, cv:.20,
+   note:"2 × 275 nm 3535 LEDs per face plus the UV photodiode, second reflow on the face boards. LEDs are the costliest parts ($5.60 Chinese or $12.00 tier‑1 per Core), so scrap here hurts most."},
+  {id:"quartz", line:"core", short:"Quartz bond",    name:"Quartz window bonding",        cyc:180, b:12,  y:.97,  rw:.4, ops:1,   rate:6,   capex:25000,  tool:6000,  mat:1.70, cv:.25, flag:"design decision",
    note:"JGS1 discs bonded into each shell face, 12-unit cure fixture. Most adhesives yellow under 275 nm: choose a UV‑C‑stable silicone or a compression gasket and test both."},
-  {id:"cell",   line:"core", short:"Cell + Qi",      name:"Li‑ion cell & Qi coil install", cyc:75, b:1,   y:.985, rw:.7, ops:1,   rate:3,   capex:8000,   tool:2000,  mat:3.40, cv:.30,
-   note:"Manual: 400 mAh cell (UN38.3), spot-weld tabs to the protection board, seat the Qi coil. Materials: cell $1.80, Qi coil+IC $1.60."},
+  {id:"cell",   line:"core", short:"Cell + Qi",      name:"Li‑ion cell & Qi coil install", cyc:75, b:1,   y:.985, rw:.7, ops:1,   rate:3,   capex:8000,   tool:2000,  mat:4.20, cv:.30,
+   note:"Manual: 400 mAh cell (UN38.3), spot-weld tabs to the protection board, seat the Qi coil on its ferrite shield. Materials: cell $1.80, Qi coil+IC $1.60, ferrite $0.30, flex and small parts $0.50."},
+  {id:"rface",  line:"core", short:"RF/Qi face",     name:"Non-metal RF/Qi face fit",     cyc:20,  b:1,   y:.99,  rw:.6, ops:1,   rate:6,   capex:8000,   tool:2000,  mat:1.10, cv:.25, flag:"open issue",
+   note:"Fit the non-metal face (overmolded polymer or ceramic ring) that lets Qi and BLE through the steel shell. Open DFM question: each supplier proposes the face and how it seals to the steel. Face tooling ($15k) is a one-time item."},
   {id:"seal",   line:"core", short:"Shell seal",     name:"Stainless shell sealing",      cyc:30,  b:1,   y:.975, rw:0,  ops:.5,  rate:30,  capex:165000, tool:18000, mat:2.20, cv:.10, flag:"design decision",
    note:"See the sealing toggle. Materials: 316 shell halves + silicone seal $2.20."},
   {id:"leak",   line:"core", short:"IP68 leak",      name:"IP68 leak test",               cyc:60,  b:4,   y:.985, rw:0,  ops:.5,  rate:6,   capex:30000,  tool:6000,  mat:0,    cv:.10,
@@ -487,10 +583,12 @@ const STATION_DEFAULTS = [
    note:"Run a dose cycle against a reference UV‑C meter and store the photodiode gain, so each Core can verify its own dose in the field."},
   {id:"burn",   line:"core", short:"Burn-in",        name:"Burn‑in (charge + UV cycling)", cyc:14400, b:240, y:.995, rw:0, ops:.25, rate:1.5, capex:9000, tool:3500, mat:0, cv:.05,
    note:"4 h in 240-slot Qi racks to catch early LED, cell and seal failures. Every rack-hour holds a lot of finished Cores as WIP."},
+  {id:"rftest", line:"core", short:"RF/Qi final",    name:"Final RF & Qi functional test", cyc:25, b:4,   y:.99,  rw:.5, ops:.5,  rate:8,   capex:22000,  tool:6000,  mat:0,    cv:.15,
+   note:"Through the sealed shell: BLE output power and sensitivity in a shield box, Qi charge current, hall interlock and the water sensor. 100% test, results stored to the serial record. It catches a face design mistake on every unit."},
   {id:"pack",   line:"core", short:"Final QA",       name:"Final QA & Core pack",         cyc:30,  b:1,   y:.997, rw:.8, ops:1,   rate:2,   capex:6000,   tool:1500,  mat:0,    cv:.25,
    note:"Visual check, laser-marked serial, last BLE ping, Core into its retail tray."},
-  {id:"mCollar",line:"collar", short:"Mold collar",  name:"Injection molding: 63‑400 collar", cyc:32, b:4, y:.985, rw:0,  ops:.25, rate:28,  capex:95000,  tool:16000, mat:.38,  cv:.05,
-   note:"UV‑stabilized PP, 4-cavity mold on a ~150 t press at a molder. Mold $8–20k per bottle brand (dossier). No regrind with UV-stable resin."},
+  {id:"mCollar",line:"collar", short:"Mold collar",  name:"Injection molding: 63‑400 collar", cyc:32, b:4, y:.985, rw:0,  ops:.25, rate:28,  capex:95000,  tool:24000, mat:.38,  cv:.05,
+   note:"UV‑stabilized PP, 4-cavity unscrewing mold for the 63‑400 thread on a ~150 t press at a molder ($18–30k). No regrind with UV-stable resin."},
   {id:"cFit",   line:"collar", short:"Gasket + magnet", name:"Collar gasket & interlock magnet", cyc:9, b:1, y:.995, rw:.8, ops:1, rate:2, capex:5000, tool:2500, mat:.32, cv:.25,
    note:"Press the 6 × 2 mm magnet into the pocket floor and fit the silicone neck gasket."},
   {id:"mCage",  line:"cage", short:"Mold cage",      name:"Injection molding: drop‑in cage", cyc:28, b:4,  y:.99,  rw:0,  ops:.25, rate:28,  capex:95000,  tool:12000, mat:.22,  cv:.05,
@@ -520,7 +618,7 @@ const SEAL_OPTIONS = {
 const DOSSIER = { coreLanded:22.0, collarLanded:2.20, cageLanded:1.80, kitLanded:26.0, coreBOM:18.50, convBudget:1.80 };
 
 const ROUTES = {
-  core:["smt","aoi","flash","uvled","quartz","cell","seal","leak","cal","burn","pack"],
+  core:["iqc","smt","aoi","flash","uvled","quartz","cell","rface","seal","leak","cal","burn","rftest","pack"],
   collar:["mCollar","cFit"],
   cage:["mCage","insert"],
 };
@@ -550,6 +648,7 @@ function effYield(s, g){
  * returns per-station results + totals.
  */
 function computePlan(stations, g){
+  g = rampG(g);
   const H = g.shifts * g.shiftHours * g.days;     // production hours per month
   const secs = H * 3600;
   const byId = Object.fromEntries(stations.map(s=>[s.id,s]));
@@ -624,15 +723,18 @@ function computePlan(stations, g){
   const matScrap = Math.max(0, totals.mat - good * matGoodPerKit);
   const overhead = g.mode === "own" ? g.ownOverhead : 0;
   const exw = (totals.mat + totals.labor + totals.machine + totals.tooling + overhead) / good;
-  const marginPU = g.mode === "cm" ? exw * g.cmMargin : 0;
-  const dutyPU = (exw + marginPU) * g.dutyPct;
+  const markupPU = g.mode === "cm" ? (totals.mat / good) * g.matMarkup : 0;   // CM handling markup on the parts it buys
+  const marginPU = g.mode === "cm" ? (exw + markupPU) * g.cmMargin : 0;
+  const dutyPU = (exw + markupPU + marginPU) * g.dutyPct;                       // customs value = the CM's invoice
   const freightPU = g.freightKit;
-  const landed = exw + marginPU + dutyPU + freightPU;
+  const aqlPU = g.aqlKit || 0;
+  const landed = exw + markupPU + marginPU + dutyPU + aqlPU + freightPU;
 
   // per-line landed (for dossier reconciliation); kitting + packaging count with the Core (dossier BOM includes packaging)
   const mult = (1 + (g.mode==="cm"?g.cmMargin:0)) * (1 + g.dutyPct);
+  const mk = g.mode==="cm" ? g.matMarkup : 0;
   const ovPU = overhead / good;
-  const lineCost = k => (lines[k].mat + lines[k].labor + lines[k].machine + lines[k].tooling) / good;
+  const lineCost = k => (lines[k].mat*(1+mk) + lines[k].labor + lines[k].machine + lines[k].tooling) / good;
   const coreEx = lineCost("core") + lineCost("kit") + ovPU * 0.85;
   const collarEx = lineCost("collar") + ovPU * 0.08;
   const cageEx = lineCost("cage") + ovPU * 0.07;
@@ -643,11 +745,11 @@ function computePlan(stations, g){
   // Core lead time: sum of per-station sojourn weighted by passes
   let coreLead = 0; for(const r of rows) if(r.line==="core") coreLead += r.leadPerUnit * r.passes;
   const coreScrapUnits = rows.filter(r=>r.line==="core").reduce((a,r)=>a+r.scrapUnits*f,0);
-  const coreStarts = rows.find(r=>r.id==="smt").fresh * f;
+  const coreStarts = rows.find(r=>r.id===ROUTES.core[0]).fresh * f;
 
   return {
-    H, rows, bottleneck, maxU, f, good, bomF, wf,
-    lines, totals, overhead, matScrap, exw, marginPU, freightPU, landed,
+    g, H, rows, bottleneck, maxU, f, good, bomF, wf,
+    lines, totals, overhead, matScrap, exw, markupPU, marginPU, freightPU, landed,
     perKit:{
       materials: (good * matGoodPerKit) / good,
       scrap: matScrap / good,
@@ -655,11 +757,13 @@ function computePlan(stations, g){
       machine: totals.machine / good,
       tooling: totals.tooling / good,
       overhead: ovPU,
+      markup: markupPU,
       margin: marginPU,
       duty: dutyPU,
+      aql: aqlPU,
       freight: freightPU,
     },
-    recon:{ core: coreEx*mult + freightPU*0.8, collar: collarEx*mult + freightPU*0.1, cage: cageEx*mult + freightPU*0.1, coreConv, coreScrapMat },
+    recon:{ core: coreEx*mult + freightPU*0.8 + aqlPU, collar: collarEx*mult + freightPU*0.1, cage: cageEx*mult + freightPU*0.1, coreConv, coreScrapMat },
     wipUnits, wipCore, coreLead, coreScrapUnits, coreStarts,
     wipValue: wipCore * ROUTES.core.reduce((a,id)=>a + stations.find(s=>s.id===id).mat*bomF, 0) * 0.7,
   };
@@ -678,11 +782,15 @@ function scaleStudy(stations, g, volume){
 /* ===================== BILL OF MATERIALS (editable, priced at ~10k units) ===================== */
 // station = where the part enters the line (so scrap there loses it). dossier = concept-dossier line, where one exists.
 const BOM_DEFAULTS = [
-  {id:"led",    group:"core",   name:"4 × UV‑C LEDs, 270–280 nm (2 per face)", cost:4.80, station:"uvled",  dossier:4.80},
-  {id:"mcu",    group:"core",   name:"MCU with BLE + LED driver",               cost:2.20, station:"smt",    dossier:2.20},
+  {id:"led",    group:"core",   name:"4 × UV‑C LEDs, 275 nm (2 per face)",      cost:5.60, station:"uvled",  dossier:4.80},
+  {id:"mcu",    group:"core",   name:"BLE MCU + LED driver",                    cost:2.20, station:"smt",    dossier:2.20},
   {id:"cell",   group:"core",   name:"Li‑ion cell ~400 mAh + protection",       cost:1.80, station:"cell",   dossier:1.80},
   {id:"qi",     group:"core",   name:"Qi receiver coil + IC",                   cost:1.60, station:"cell",   dossier:1.60},
+  {id:"ferrite",group:"core",   name:"Qi ferrite shield sheet",                 cost:0.30, station:"cell",   dossier:null},
+  {id:"small",  group:"core",   name:"Battery flex, connector, small parts, labels", cost:0.50, station:"cell", dossier:null},
   {id:"quartz", group:"core",   name:"2 × JGS1 quartz windows",                 cost:1.40, station:"quartz", dossier:1.40},
+  {id:"wseal",  group:"core",   name:"Quartz window seals, UV‑C‑stable",        cost:0.30, station:"quartz", dossier:null},
+  {id:"rface",  group:"core",   name:"Non-metal RF/Qi face (polymer or ceramic)", cost:1.10, station:"rface", dossier:null},
   {id:"sens",   group:"core",   name:"Sensors: UV photodiode, hall, water, IMU", cost:1.10, station:"smt",   dossier:1.10},
   {id:"shell",  group:"core",   name:"316 stainless shell + silicone seal",     cost:2.20, station:"seal",   dossier:2.20},
   {id:"pcb",    group:"core",   name:"Bare PCBs (main + 2 face boards)",        cost:0.60, station:"smt",    dossier:null},
@@ -693,6 +801,12 @@ const BOM_DEFAULTS = [
   {id:"kwt",    group:"cage",   name:"Stainless weight insert, 30 × 4 mm",      cost:0.40, station:"insert", dossier:null},
 ];
 function cloneBom(){ return BOM_DEFAULTS.map(b=>({...b})); }
+function setLedTier(bom, id){ const t = LED_TIERS[id], b = bom.find(x=>x.id==="led"); if(t && b) b.cost = +(4*t.perLed).toFixed(2); return bom; }
+function setBle(bom, F, id){
+  const o = BLE_OPTIONS[id]; if(!o) return;
+  const b = bom.find(x=>x.id==="mcu"); if(b) b.cost = o.mcu;
+  const it = F && F.items.find(x=>x.id==="fcc"); if(it){ it.amount = o.fcc; it.note = o.fccNote; }
+}
 
 /* ===================== SUPPLY CHAIN (candidates from suppliers/README.md; none contacted) ===================== */
 // leadWk = estimated order-to-dock lead time at production volume. bom = BOM lines this source supplies.
@@ -720,12 +834,18 @@ function applyBom(stations, bom){
 // month: months after the campaign closes (negative = before launch, paid by the founders).
 const ONE_TIME_DEFAULTS = [
   {id:"shellDies", group:"Tooling & fixtures", name:"Core shell dies: 316 deep‑draw + trim, both halves", amount:22000, month:1, on:true, note:"Owned by you, held at the shell supplier."},
+  {id:"faceTool",  group:"Tooling & fixtures", name:"RF/Qi face insert mold or ceramic tooling", amount:15000, month:1, on:true, note:"At the face supplier. Depends on the face design the RFQ asks suppliers to propose."},
   {id:"iec62471",  group:"Certification & lab tests", name:"IEC 62471 photobiological safety", amount:6000, month:3, on:true, note:"UV‑C eye and skin exposure classification."},
-  {id:"un383",     group:"Certification & lab tests", name:"UN38.3 battery transport test", amount:8000, month:3, on:true, note:"Needed to ship a Li‑ion device by air or sea."},
-  {id:"fcc",       group:"Certification & lab tests", name:"FCC Part 15 + Bluetooth SIG listing", amount:15000, month:3, on:true, note:"Using a pre-certified BLE module lowers this."},
+  {id:"un383",     group:"Certification & lab tests", name:"UN38.3 battery transport test", amount:6000, month:3, on:true, note:"Needed to ship a Li‑ion device by air or sea. Ask the cell supplier for its report; $0 if theirs covers the shipped configuration."},
+  {id:"iec62133",  group:"Certification & lab tests", name:"IEC 62133‑2 cell and battery safety", amount:2000, month:3, on:true, note:"Usually supplied by the cell maker; budget for a gap test ($0–4k)."},
+  {id:"fcc",       group:"Certification & lab tests", name:"FCC Part 15 + Bluetooth SIG listing", amount:20000, month:3, on:true, note:"Bare nRF52 SoC on our own RF layout: full FCC 15.247 intentional-radiator testing plus RF exposure ($15–25k)."},
   {id:"epa",       group:"Certification & lab tests", name:"EPA establishment registration + label review", amount:1500, month:2, on:true, note:"UV devices that claim to kill germs are pesticidal devices: the factory must be EPA-registered and claims must be backed."},
   {id:"ip68",      group:"Certification & lab tests", name:"IP68 type test (1.5 m, 30 min)", amount:3000, month:3, on:true, note:"Sample-based type test at a lab."},
-  {id:"foodc",     group:"Certification & lab tests", name:"Food-contact compliance, collar and cage resins", amount:3000, month:3, on:true, note:"FDA 21 CFR and LFGB material declarations and migration tests."},
+  {id:"foodc",     group:"Certification & lab tests", name:"Food-contact compliance: Core shell, face and seals, collar and cage", amount:6500, month:3, on:true, note:"FDA 21 CFR and LFGB declarations and migration tests. The Core sits in the drink, so its shell, face and seals count."},
+  {id:"dvt",       group:"Certification & lab tests", name:"Reliability DVT: drop, thermal cycling, UV‑C aging, charge cycles", amount:9000, month:4, on:true, note:"$6–12k at a third-party lab."},
+  {id:"weldStudy", group:"Certification & lab tests", name:"Weld thermal study (thermocouple on the cell)", amount:4500, month:2, on:true, note:"The seam weld is millimetres from the Li‑ion cell. Do this before tooling sign-off ($3–6k)."},
+  {id:"ceukca",    group:"Certification & lab tests", name:"CE / UKCA (EU and UK sales)", amount:8000, month:5, on:false, note:"Optional: only if you ship to Europe or the UK ($6–10k)."},
+  {id:"qiLogo",    group:"Certification & lab tests", name:"Qi (WPC) certification for the Qi logo", amount:6000, month:5, on:false, note:"Optional: only to use the Qi logo. \"Wireless charging\" needs no certification."},
   {id:"iec62368",  group:"Certification & lab tests", name:"IEC 62368‑1 product safety (retail-ready)", amount:12000, month:4, on:true, note:"Not legally required for direct sales; most retailers ask for it."},
   {id:"nsf55",     group:"Certification & lab tests", name:"NSF/ANSI 55 (optional)", amount:25000, month:5, on:false, note:"Only if you want an NSF claim. Off by default."},
   {id:"lab",       group:"Certification & lab tests", name:"Independent efficacy lab tests (E. coli, Staph) in real bottles", amount:12000, month:4, on:true, note:"Lid and drop-in mode, 0/1/3 min, inside a 40 oz Stanley and a Hydro Flask."},
@@ -745,8 +865,8 @@ const MISTAKE_DEFAULTS = [
 ];
 const BRAND_DEFAULTS = [
   {id:"hydro",   name:"Hydro Flask Wide Mouth lid", amount:20000},
-  {id:"stanley", name:"Stanley Quencher lid",       amount:28000},
-  {id:"owala",   name:"Owala FreeSip lid",          amount:28000},
+  {id:"stanley", name:"Stanley Quencher lid adapter", amount:45000},
+  {id:"owala",   name:"Owala FreeSip lid adapter",    amount:45000},
   {id:"yeti",    name:"Yeti Rambler lid",           amount:20000},
 ];
 const FUND_DEFAULTS = {
@@ -756,6 +876,7 @@ const FUND_DEFAULTS = {
   fulfil:7.5, mailer:0.6, shipCharge:10,
   spare:0.05, moq:1000, lineRate:10000, deliveryMonths:8,
   contingency:0.20, extraScrapPct:0.05, slipMonths:3, carryPerMonth:6000,
+  warranty:0.05,                     // warranty and returns reserve, share of pledges (first-gen hardware: 3–8%)
 };
 function cloneFund(){ return {...FUND_DEFAULTS, items:ONE_TIME_DEFAULTS.map(x=>({...x})), mistakes:MISTAKE_DEFAULTS.map(x=>({...x})), brands:BRAND_DEFAULTS.map(x=>({...x}))}; }
 
@@ -768,9 +889,9 @@ function lineTooling(p){
   return [
     {id:"moldCollar", group:G, name:"Injection mold: 63‑400 lid collar", amount:tool(["mCollar"]), month:1, computed:true, note},
     {id:"moldCage",   group:G, name:"Injection mold: drop‑in cage", amount:tool(["mCage"]), month:1, computed:true, note},
-    {id:"fixtures",   group:G, name:"Assembly fixtures, SMT stencils, quartz-bond and seal tooling", amount:tool(["smt","aoi","uvled","quartz","cell","seal","pack","cFit","insert","kit"]), month:2, computed:true, note},
-    {id:"testFix",    group:G, name:"Test fixtures & jigs: flash/test, IP68 leak, UV calibration, burn‑in", amount:tool(["flash","leak","cal","burn"]), month:3, computed:true, note},
-    {id:"testEq",     group:G, name:"Custom test equipment for the CM: leak testers, UV calibration rigs, burn‑in racks", amount:cap(["leak","cal","burn"]), month:3, computed:true, note:"Equipment capex of those stations; a CM won't own these."},
+    {id:"fixtures",   group:G, name:"Assembly fixtures, IQC gauges, SMT stencils, quartz-bond, face and seal tooling", amount:tool(["iqc","smt","aoi","uvled","quartz","cell","rface","seal","pack","cFit","insert","kit"]), month:2, computed:true, note},
+    {id:"testFix",    group:G, name:"Test fixtures & jigs: flash/test, IP68 leak, UV calibration, burn‑in, RF/Qi shield box", amount:tool(["flash","leak","cal","burn","rftest"]), month:3, computed:true, note},
+    {id:"testEq",     group:G, name:"Custom test equipment for the CM: IQC radiometer, leak testers, UV calibration rigs, burn‑in racks, RF/Qi testers", amount:cap(["iqc","leak","cal","burn","rftest"]), month:3, computed:true, note:"Equipment capex of those stations; a CM won't own these."},
   ];
 }
 
@@ -795,7 +916,8 @@ function fundingCost(n, stations, g, F, c){
   const raised = pledges + shipIn;
   const fees = raised * (F.platform + F.processing);   // platform and card fees apply to shipping too
   const ads = pledges * F.ads;
-  return {shipIn, raised, n, founders, run, vol, prodMonths, unit, p, comp, items, oneTime, inventory, fulfil, base, cont, fees, ads, total: base+cont+fees+ads, pledges, avg};
+  const warranty = pledges * (F.warranty || 0);       // held back for returns and replacements
+  return {shipIn, raised, n, founders, run, vol, prodMonths, unit, p, comp, items, oneTime, inventory, fulfil, base, cont, fees, ads, warranty, total: base+cont+fees+ads+warranty, pledges, avg};
 }
 /** Smallest backer count whose pledges cover every cost. Returns null if no count does. */
 function solveBackers(stations, g, F, c){
@@ -815,7 +937,7 @@ function namedMistakes(F, r){
 function stretchGoals(F, r, c){
   // backers beyond the goal pay the marginal price (regular once the founder cap is used up)
   const price = F.capMode ? (r.n >= F.founderCap ? F.regularPrice : F.founderPrice) : r.avg;
-  const per = price*(1-F.platform-F.processing-F.ads) + F.shipCharge*(1-F.platform-F.processing) - ((1+F.spare)*r.unit + F.fulfil + F.mailer)*(1+c);
+  const per = price*(1-F.platform-F.processing-F.ads-(F.warranty||0)) + F.shipCharge*(1-F.platform-F.processing) - ((1+F.spare)*r.unit + F.fulfil + F.mailer)*(1+c);
   let cum = r.pledges, n = r.n;
   return F.brands.map(b=>{
     if(per <= 0) return {...b, pledges:Infinity, backers:Infinity};
@@ -839,6 +961,7 @@ function cashTimeline(F, r){
   for(let k=0;k<r.prodMonths;k++){                              // balance as each month's batch ships
     flow[clamp(D0-1+k)] -= 0.6 * r.inventory / r.prodMonths;
     flow[clamp(D0+k)] -= r.fulfil / r.prodMonths;
+    flow[clamp(D0+k)] -= r.warranty / r.prodMonths;              // reserve set aside as each batch ships
   }
   for(let m=1; m<=D; m++) flow[m] -= r.cont / D;   // mistakes budget, drawn down as they happen
   let cum = 0, minPre = 0, low = Infinity, lowM = 0;
@@ -846,7 +969,7 @@ function cashTimeline(F, r){
   return {D0, D, bal, payout, founderCash: Math.max(0, -minPre), low, lowM};
 }
 
-if (typeof module !== "undefined") module.exports = {PRODUCT, GLOBAL_DEFAULTS, STATION_DEFAULTS, SEAL_OPTIONS, DOSSIER, ROUTES, cloneStations, applySeal, computePlan, scaleStudy, effYield};
+if (typeof module !== "undefined") module.exports = {PRODUCT, GLOBAL_DEFAULTS, STATION_DEFAULTS, SEAL_OPTIONS, DOSSIER, ROUTES, COUNTRIES, LED_TIERS, BLE_OPTIONS, setCountry, cloneStations, applySeal, computePlan, scaleStudy, effYield};
 </script>
 
 <script id="des">
@@ -875,7 +998,7 @@ function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a
 
 /** Reliability per station, estimates: mean operating hours between failures, mean minutes to repair. */
 const RELIABILITY = {
-  smt:[8,25], aoi:[24,10], flash:[16,15], uvled:[10,20], quartz:[12,20], cell:[60,8],
+  iqc:[200,10], rface:[60,10], rftest:[30,15], smt:[8,25], aoi:[24,10], flash:[16,15], uvled:[10,20], quartz:[12,20], cell:[60,8],
   seal:{laser:[20,30], us:[30,20]}, leak:[20,15], cal:[40,15], burn:[300,30], pack:[80,5],
   mCollar:[14,35], cFit:[60,8], mCage:[14,35], insert:[60,8], kit:[30,10],
 };
@@ -884,6 +1007,7 @@ function reliabilityOf(id, g){ const r = RELIABILITY[id] || [100,10]; return Arr
 class LineSim{
   constructor(plan, g, stations, onMove, opts){
     opts = opts || {};
+    g = plan.g || g;                       // the plan's g carries the NPI ramp (OEE, defects)
     this.g=g; this.plan=plan; this.onMove=onMove||(()=>{});
     this.breakdowns = opts.breakdowns !== false;
     this.rnd=mulberry32(42); this.t=0; this.ev=new Heap(); this.seq=0;
@@ -1036,8 +1160,10 @@ const pct = (x,d=0) => (x*100).toFixed(d)+"%";
 document.title = PRODUCT + " Factory Simulator";
 $("hero-title").innerHTML = PRODUCT + " <em>Factory Simulator</em>";
 $("foot-name").textContent = PRODUCT;
+const MODEL_VERSION = "v3 · 2 Dec 2026";
+$("stamp").textContent = `Model ${MODEL_VERSION} · tariffs as of ${TARIFF_ASOF} · folds in production/sim-review.md`;
 
-const STORE_KEY = "factory-sim-scenario-v2";
+const STORE_KEY = "factory-sim-scenario-v3";
 let G = {...GLOBAL_DEFAULTS};
 let ST = cloneStations();
 let BOM = cloneBom();
@@ -1063,14 +1189,15 @@ function scenario(){ return {product:PRODUCT, g:G, st:ST.map(({id,cyc,b,y,rw,ops
 
 /* effective stations: seal option overrides seal/leak; user edits to those cells are stored per seal option */
 let sealEdits = {laser:{}, us:{}};
-function effectiveStations(){
+function effectiveStations(){ return effectiveStationsWith(BOM); }
+function effectiveStationsWith(bom){
   const base = applySeal(ST, G.seal).map(s=>{
     const o = (s.id==="seal"||s.id==="leak") ? sealEdits[G.seal][s.id] : null;
     const x = o ? {...s, ...o} : {...s};
     x.m = machinesManual[s.id] || 1;
     return x;
   });
-  return applyBom(base, BOM);
+  return applyBom(base, bom);
 }
 
 /* demand slider: log scale 500 .. 60,000 */
@@ -1089,6 +1216,14 @@ function syncControls(){
   $("seal-us").setAttribute("aria-pressed", G.seal==="us");
   $("mode-cm").setAttribute("aria-pressed", G.mode==="cm");
   $("mode-own").setAttribute("aria-pressed", G.mode==="own");
+  for(const c in COUNTRIES) $("cty-"+c).setAttribute("aria-pressed", G.country===c);
+  const cc = COUNTRIES[G.country];
+  $("cty-note").textContent = cc ? `Duty ${pct(G.dutyPct,1)} · labor ${fmt$(G.laborRate)}/h · freight ${fmt$(G.freightKit)}/kit · ~${cc.transitWk} wk to a US warehouse. ${cc.note}` : "";
+  for(const t in LED_TIERS) $("led-"+t).setAttribute("aria-pressed", G.ledTier===t);
+  $("led-note").textContent = `${fmt$((BOM.find(b=>b.id==="led")||{}).cost||0)} for 4 LEDs. Tier‑1 parts give more dose per cycle; the Chinese tier needs longer cycles or a lower kill claim.`;
+  for(const b in BLE_OPTIONS) $("ble-"+b).setAttribute("aria-pressed", G.ble===b);
+  $("ble-note").textContent = G.ble==="module" ? "Module ≈ $3.60 with the driver; FCC drops to ≈ $12.5k (Part 15B + SIG listing)." : "Bare nRF52 ≈ $2.20 with the driver, but FCC needs full intentional-radiator testing (≈ $20k).";
+  $("ramp").checked = !!G.ramp;
   $("mode-note").textContent = G.mode==="cm" ? "Pay a CM per machine-hour plus margin; own only the custom tooling." : "Buy the equipment and depreciate it, and carry a fixed overhead for the building and engineering team.";
 }
 
@@ -1138,7 +1273,10 @@ function render(){
   $("o-demand").textContent = fmtInt(G.demand)+" kits/mo";
   $("o-shifts").textContent = G.shifts;
   $("o-defect").textContent = "×"+(+G.defectScale).toFixed(2).replace(/0$/,"")+" defects";
-  $("o-oee").textContent = pct(G.oee);
+  $("o-oee").textContent = pct(G.oee) + (P.g._ramp ? ` → ${pct(P.g.oee)} in ramp` : "");
+  $("ramp-note").textContent = P.g._ramp
+    ? `At ${fmtInt(G.demand)}/mo: OEE ×${P.g._ramp.oee.toFixed(2)}, defects ×${P.g._ramp.defect.toFixed(2)}${P.g._ramp.margin>0.0005?`, CM margin +${(P.g._ramp.margin*100).toFixed(1)} pt`:""}. Ramp runs from a 2k founder run (OEE ×0.75, scrap ≈ 12%) to 50k/mo (full OEE, scrap ≈ 6%).`
+    : "Off: the line runs at the OEE and defect settings above at every volume.";
 
   // table values
   for(const r of P.rows){
@@ -1165,7 +1303,7 @@ function render(){
   k.push({k:G.mode==="cm"?"Tooling to buy":"Equipment + tooling", v:fmtK$(G.mode==="cm"?P.totals.toolTotal:P.totals.capex+P.totals.toolTotal), s:`${fmtInt(P.totals.ops*G.shifts)} operators across ${G.shifts} shift${G.shifts>1?"s":""}`});
   $("kpis").innerHTML = k.map(x=>`<div class="kpi${x.alert?" alert":""}"><span class="k">${esc(x.k)}<span class="est">est.</span></span><span class="v">${esc(x.v)}</span><span class="s">${esc(x.s)}</span></div>`).join("");
 
-  renderCost(P); renderLanded(P); renderScale(stations); renderChecks(P, stations); renderFunding(stations);
+  renderCost(P); renderLanded(P); renderSens(P); renderScale(stations); renderChecks(P, stations); renderFunding(stations);
   canvasLayout();
 }
 
@@ -1192,10 +1330,12 @@ function buildLanded(){
     ["machine","Machine time (CM rate) or depreciation"],
     ["tooling","Tooling amortization"],
     ["overhead","Own-line overhead"],
-    ["margin","CM margin"],
+    ["markup","CM material markup (share of parts it buys)", "matMarkup", 0.01],
+    ["margin","CM profit margin"],
     ["grp","Landing it in the US"],
-    ["freight","Freight: sea, drayage, broker ($ per kit)", "freightKit", 0.05],
-    ["duty","Duty & tariff (share of customs value)", "dutyPct", 0.01],
+    ["aql","Pre-shipment AQL inspection ($ per kit)", "aqlKit", 0.01],
+    ["freight","Freight: sea + UN3481 battery surcharge, drayage, broker ($ per kit)", "freightKit", 0.05],
+    ["duty","Duty & tariff (share of customs value, HTS 8421.21.0000)", "dutyPct", 0.005],
   ];
   for(const [k,label,gk,step] of rows){
     const tr = tb.insertRow();
@@ -1212,10 +1352,94 @@ function buildLanded(){
 function renderLanded(P){
   $("landed-bomf").textContent = P.bomF.toFixed(2);
   for(const b of BOM){ const el=$("bomk-"+b.id); if(el) el.textContent = fmt$(b.cost*P.bomF); const i=$("bom-"+b.id); if(i && document.activeElement!==i) i.value=b.cost; }
-  for(const k of ["scrap","labor","machine","tooling","overhead","margin","freight","duty"]){ const el=$("lk-"+k); if(el) el.textContent = fmt$(P.perKit[k]||0); }
-  for(const gk of ["freightKit","dutyPct"]){ const i=$("lg-"+gk); if(i && document.activeElement!==i) i.value=G[gk]; }
+  for(const k of ["scrap","labor","machine","tooling","overhead","markup","margin","aql","freight","duty"]){ const el=$("lk-"+k); if(el) el.textContent = fmt$(P.perKit[k]||0); }
+  for(const gk of ["matMarkup","aqlKit","freightKit","dutyPct"]){ const i=$("lg-"+gk); if(i && document.activeElement!==i) i.value=G[gk]; }
   $("landed-total").textContent = fmt$(P.landed)+" / kit";
   $("landed").tFoot.innerHTML = `<tr><td>Landed Starter Kit, at ${fmtInt(G.demand)} kits / month</td><td></td><td class="n">${fmt$(P.landed)}</td><td class="n muted">≈ $26</td></tr>`;
+}
+
+/* ---------- sensitivity (tornado) and country × LED grid ---------- */
+function landedWith(mutG, mutBom){
+  const g = {...G}; if(mutG) mutG(g);
+  const bom = BOM.map(b=>({...b})); if(mutBom) mutBom(bom);
+  return computePlan(effectiveStationsWith(bom), g).landed;
+}
+const setPart = (id, v) => bom => { const b = bom.find(x=>x.id===id); if(b) b.cost = v; };
+function sensCases(){
+  const led = BOM.find(b=>b.id==="led"), shell = BOM.find(b=>b.id==="shell"), sens = BOM.find(b=>b.id==="sens");
+  return [
+    {k:"LED tier", d:"4 LEDs: Chinese $1.40 ↔ tier‑1 $3.00 each", lo:[null, setPart("led", 5.60)], hi:[null, setPart("led", 12.00)]},
+    {k:"Duty rate", d:"Mexico 0% ↔ China 37.5%", lo:[g=>{g.dutyPct=0;}], hi:[g=>{g.dutyPct=0.375;}]},
+    {k:"Process yield", d:"defects ×0.5 ↔ ×1.5", lo:[g=>{g.defectScale*=0.5;}], hi:[g=>{g.defectScale*=1.5;}]},
+    {k:"CM margin", d:"8% ↔ 15%", lo:[g=>{g.cmMargin=0.08;}], hi:[g=>{g.cmMargin=0.15;}]},
+    {k:"Shell price", d:`316 shell + seal $2.20 ↔ $4.50 (review: likely low)`, lo:[null, setPart("shell", 2.20)], hi:[null, setPart("shell", 4.50)]},
+    {k:"Sensors", d:"$1.10 ↔ $2.80 (review: likely low)", lo:[null, setPart("sens", 1.10)], hi:[null, setPart("sens", 2.80)]},
+    {k:"Bluetooth", d:"bare SoC $2.20 ↔ module $3.60", lo:[null, setPart("mcu", 2.20)], hi:[null, setPart("mcu", 3.60)]},
+    {k:"Labor rate", d:"−30% ↔ +30%", lo:[g=>{g.laborRate*=0.7;}], hi:[g=>{g.laborRate*=1.3;}]},
+    {k:"OEE", d:"+0.10 ↔ −0.10", lo:[g=>{g.oee=Math.min(0.95,g.oee+0.1);}], hi:[g=>{g.oee=Math.max(0.3,g.oee-0.1);}]},
+    {k:"Freight", d:"$0.70 ↔ $1.20 per kit", lo:[g=>{g.freightKit=0.70;}], hi:[g=>{g.freightKit=1.20;}]},
+  ];
+}
+let SENS = null;
+function renderSens(P){
+  const base = P.landed;
+  const rows = sensCases().map(c=>{ const a = landedWith(...c.lo), b = landedWith(...c.hi); return {...c, lo:Math.min(a,b), hi:Math.max(a,b), swing:Math.abs(b-a)}; }).sort((x,y)=>y.swing-x.swing);
+  SENS = rows;
+  const mn = Math.min(base, ...rows.map(r=>r.lo)), mx = Math.max(base, ...rows.map(r=>r.hi));
+  const pad = (mx-mn)*0.3 || 1, x0 = mn - pad, x1 = mx + pad, X = v => (v - x0) / (x1 - x0) * 100;
+  $("sens-base").textContent = "base " + fmt$(base);
+  $("tornado").innerHTML = rows.map(r=>`<div class="lab">${esc(r.k)}<small>${esc(r.d)}</small></div>
+    <div class="track" role="img" aria-label="${esc(r.k)}: ${fmt$(r.lo)} to ${fmt$(r.hi)}">
+      <span class="lo" style="left:${X(r.lo)}%;width:${Math.max(0,X(base)-X(r.lo))}%"></span><span class="hi" style="left:${X(base)}%;width:${Math.max(0,X(r.hi)-X(base))}%"></span>
+      <span class="base" style="left:${X(base)}%"></span>
+      ${r.lo < base-0.005 ? `<span class="v" style="right:${100-X(r.lo)+1}%">${fmt$(r.lo)}</span>` : ""}${r.hi > base+0.005 ? `<span class="v" style="left:${X(r.hi)+1}%">${fmt$(r.hi)}</span>` : ""}
+    </div>`).join("");
+  // country × LED grid
+  const tiers = Object.keys(LED_TIERS), ctys = Object.keys(COUNTRIES);
+  const cell = {}; let best = Infinity;
+  for(const c of ctys) for(const t of tiers){ const v = landedWith(g=>setCountry(g,c), bom=>setLedTier(bom,t)); cell[c+t]=v; best=Math.min(best,v); }
+  $("cl-vol").textContent = fmtInt(G.demand); $("cl-asof").textContent = TARIFF_ASOF;
+  $("cl-grid").tHead.innerHTML = `<tr><th>Assembled in</th>${tiers.map(t=>`<th class="n">${esc(LED_TIERS[t].label)}</th>`).join("")}</tr>`;
+  $("cl-grid").tBodies[0].innerHTML = ctys.map(c=>`<tr><td>${esc(COUNTRIES[c].label)} <span class="muted">· duty ${pct(COUNTRIES[c].dutyPct,1)}</span></td>${tiers.map(t=>`<td class="n${cell[c+t]===best?" best":""}${c===G.country&&t===G.ledTier?" now":""}">${fmt$(cell[c+t])}${c===G.country&&t===G.ledTier?" ◂":""}</td>`).join("")}</tr>`).join("");
+  const fp = F.founderPrice;
+  const ok = ctys.flatMap(c=>tiers.map(t=>[c,t])).filter(([c,t])=>cell[c+t] < fp*0.6);
+  $("cl-note").textContent = `◂ marks your current settings. At a ${fmt$(fp,0)} founder price, a landed cost under ${fmt$(fp*0.6)} (≈ 40% gross margin before fees and ads) holds in: ${ok.length ? ok.map(([c,t])=>COUNTRIES[c].label+" with "+LED_TIERS[t].label.split(" ")[0]+" LEDs").join(", ") : "none of these"}.`;
+}
+
+/* ---------- assumptions CSV ---------- */
+function csvText(){
+  const P = PLAN, rows = [["section","id","item","value","unit_or_note"]];
+  const add = (...r) => rows.push(r);
+  add("meta","version",PRODUCT+" factory simulator",MODEL_VERSION,"");
+  add("meta","tariffAsOf","Tariff assumption date",TARIFF_ASOF,"HTS 8421.21.0000 (CBP N305669)");
+  add("meta","country","Final assembly",COUNTRIES[G.country]?COUNTRIES[G.country].label:G.country,"");
+  add("meta","ledTier","UV-C LED tier",LED_TIERS[G.ledTier]?LED_TIERS[G.ledTier].label:G.ledTier,"");
+  add("meta","ble","Bluetooth",BLE_OPTIONS[G.ble]?BLE_OPTIONS[G.ble].label:G.ble,"");
+  for(const k in G) if(typeof G[k] !== "object") add("global",k,"",G[k],"");
+  if(P.g._ramp) add("global","rampEffective","OEE / defect / margin factors at this volume",`${P.g._ramp.oee.toFixed(3)} / ${P.g._ramp.defect.toFixed(3)} / +${P.g._ramp.margin.toFixed(3)}`,"");
+  for(const r of P.rows){ const s=r.s; add("station",s.id,s.name,"",`line=${s.line}; cyc_s=${s.cyc}; per_cycle=${s.b}; yield=${s.y}; rework_share=${s.rw}; ops=${s.ops}; cm_rate_per_h=${s.rate}; capex=${s.capex}; tool=${s.tool}; mat=${(+s.mat).toFixed(2)}; machines=${r.m}; util=${r.u.toFixed(3)}`); }
+  for(const b of BOM) add("bom",b.id,b.name,b.cost,`$ per kit at ~10k; enters at ${b.station}`);
+  for(const k in P.perKit) add("landed",k,"per kit at "+G.demand+"/mo",P.perKit[k].toFixed(4),"$");
+  add("landed","total","Landed Starter Kit",P.landed.toFixed(4),"$");
+  for(const c of lineTooling(P)) add("one-time",c.id,c.name,Math.round(c.amount),`month ${c.month}; from station table`);
+  for(const i of F.items) add("one-time",i.id,i.name,i.amount,`month ${i.month}; ${i.on?"included":"off"}`);
+  for(const b of F.brands) add("stretch",b.id,b.name,b.amount,"$ tooling");
+  for(const m of F.mistakes) add("mistake",m.id,m.name,m.amount,"$");
+  for(const k in FUND_DEFAULTS) add("funding",k,"",F[k],"");
+  if(SENS) for(const s of SENS) add("sensitivity",s.k,s.d,`${s.lo.toFixed(2)}..${s.hi.toFixed(2)}`,"landed $ low..high");
+  const q = v => { const t = String(v); return /[",\n]/.test(t) ? '"'+t.replace(/"/g,'""')+'"' : t; };
+  return rows.map(r=>r.map(q).join(",")).join("\n");
+}
+function downloadCsv(){
+  const txt = csvText();
+  const showBox = () => { $("csv-box").hidden = false; $("csv-text").value = txt; $("csv-text").select(); $("sens").scrollIntoView({block:"start"}); };
+  try{
+    const url = URL.createObjectURL(new Blob([txt], {type:"text/csv"}));
+    const a = document.createElement("a"); a.href = url; a.download = `${PRODUCT.toLowerCase()}-factory-assumptions-${G.country}-${G.ledTier}-${G.demand}.csv`;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url), 2000);
+    // sandboxed frames may silently drop the download, so also offer the text
+    showBox();
+  }catch(e){ showBox(); }
 }
 
 /* ---------- funding ---------- */
@@ -1279,13 +1503,13 @@ function renderFunding(stations){
   }
   const tl = cashTimeline(F, goal);
   const named = namedMistakes(F, goal), namedSum = named.reduce((a,x)=>a+x.amount,0);
-  const perBacker = goal.avg*(1-F.platform-F.processing-F.ads) + F.shipCharge*(1-F.platform-F.processing) - ((1+F.spare)*goal.unit + F.fulfil + F.mailer)*(1+c);
+  const perBacker = goal.avg*(1-F.platform-F.processing-F.ads-F.warranty) + F.shipCharge*(1-F.platform-F.processing) - ((1+F.spare)*goal.unit + F.fulfil + F.mailer)*(1+c);
   kp.push({k:"Funding goal", v:fmtK$(goal.raised), s:`${fmtK$(goal.pledges)} pledges + ${fmtK$(goal.shipIn)} shipping, incl. a ${pct(c)} mistakes budget`});
   kp.push({k:"Preorders needed", v:fmtInt(goal.n), s:`${fmtInt(goal.founders)} at ${fmt$(F.founderPrice,0)}, ${fmtInt(goal.n-goal.founders)} at ${fmt$(F.regularPrice,0)} · avg ${fmt$(goal.avg)}${F.shipCharge>0?` + ${fmt$(F.shipCharge,0)} shipping`:""}`});
   kp.push({k:`All at ${fmt$(F.founderPrice,0)} / all at ${fmt$(F.regularPrice,0)}`, v:`${a59?fmtInt(a59.n):"—"} / ${a69?fmtInt(a69.n):"—"}`, s:"backers needed at a single price"});
   kp.push({k:"Break-even backers", v:be?fmtInt(be.n):"—", s:be?`${fmtK$(be.raised)} if no mistakes happen`:"not reachable"});
   kp.push({k:"Mistakes budget", v:fmtK$(goal.cont), s:`named mistakes total ${fmtK$(namedSum)}`, alert:namedSum>goal.cont});
-  kp.push({k:"Kept per backer", v:fmt$(perBacker), s:"after fees, ads, unit, shipping, mistakes", alert:perBacker<5});
+  kp.push({k:"Kept per backer", v:fmt$(perBacker), s:"after fees, ads, warranty, unit, shipping, mistakes", alert:perBacker<5});
   kp.push({k:"Founder cash before payout", v:fmtK$(tl.founderCash), s:"spent before the campaign pays out"});
   kp.push({k:"First run", v:fmtInt(goal.run)+" kits", s:`${fmt$(goal.unit)} each landed · ${goal.prodMonths} month${goal.prodMonths>1?"s":""} at ${fmtInt(Math.min(goal.run,F.lineRate))}/mo`});
   $("fund-kpis").innerHTML = kp.map(x=>`<div class="kpi${x.alert?" alert":""}"><span class="k">${esc(x.k)}<span class="est">est.</span></span><span class="v">${esc(x.v)}</span><span class="s">${esc(x.s)}</span></div>`).join("");
@@ -1297,6 +1521,7 @@ function renderFunding(stations){
     [`Backer fulfillment and postage: ${fmtInt(goal.n)} × ${fmt$(F.fulfil+F.mailer)} (backers pay ${fmt$(F.shipCharge,0)} shipping)`, goal.fulfil],
     [`Platform and payment fees (${pct(F.platform+F.processing,1)} of pledges and shipping)`, goal.fees],
     [`Campaign ads (${pct(F.ads)} of pledges)`, goal.ads],
+    [`Warranty and returns reserve (${pct(F.warranty)} of pledges)`, goal.warranty],
     [`Mistakes budget (${pct(c)} of build costs)`, goal.cont]];
   $("raise").tBodies[0].innerHTML = rows.map(([n,v])=>`<tr><td>${esc(n)}</td><td class="n">${fmtK$(v)}</td><td class="n">${pct(v/goal.raised)}</td></tr>`).join("");
   $("raise").tFoot.innerHTML = `<tr><td>Funding goal (pledges + shipping)</td><td class="n">${fmtK$(goal.total)}</td><td class="n">100%</td></tr>`;
@@ -1351,15 +1576,17 @@ const COST_PARTS = [
   ["machine","Machine time / depreciation","--steel"],
   ["tooling","Tooling amortization","--warn"],
   ["overhead","Own-line overhead","--muted"],
-  ["margin","CM margin","--line"],
+  ["markup","CM material markup","--rework"],
+  ["margin","CM profit margin","--line"],
   ["duty","Duty & tariff","--ink"],
+  ["aql","Pre-shipment AQL","--band"],
   ["freight","Freight to US warehouse","--halo"],
 ];
 function renderCost(P){
   const tot = P.landed;
   $("cost-total").textContent = fmt$(tot)+" / kit";
   $("cost-stack").innerHTML = COST_PARTS.filter(([k])=>P.perKit[k]>0.0005).map(([k,l,c])=>`<div title="${l}" style="width:${P.perKit[k]/tot*100}%;background:var(${c})"></div>`).join("");
-  $("cost-legend").innerHTML = COST_PARTS.filter(([k])=>P.perKit[k]>0.0005 || k!=="overhead"&&k!=="margin").map(([k,l,c])=>`<div><span><i style="background:var(${c})"></i>${l}</span><span class="num">${fmt$(P.perKit[k])}</span></div>`).join("");
+  $("cost-legend").innerHTML = COST_PARTS.filter(([k])=>P.perKit[k]>0.0005 || k!=="overhead"&&k!=="margin"&&k!=="markup").map(([k,l,c])=>`<div><span><i style="background:var(${c})"></i>${l}</span><span class="num">${fmt$(P.perKit[k])}</span></div>`).join("");
   const rc = P.recon, rows = [
     [CORE+" (electronics, shell, pack, assembly)", DOSSIER.coreLanded, rc.core],
     ["Lid collar 63‑400", DOSSIER.collarLanded, rc.collar],
@@ -1389,6 +1616,7 @@ function renderScale(stations){
     row("Equipment if owned", r=>fmtK$(r.totals.capex)),
     row(`${CORE} WIP / lead time`, r=>`${fmtInt(r.wipCore)} · ${(r.coreLead/3600).toFixed(1)} h`),
     row("Parts price factor", r=>"×"+r.bomF.toFixed(2)),
+    row("NPI ramp: OEE / defects", r=>r.g._ramp ? `${pct(r.g.oee)} / ×${r.g._ramp.defect.toFixed(2)}` : "off"),
     row("Tooling per kit", r=>fmt$(r.perKit.tooling)),
     row("<b>Landed cost / kit</b>", r=>`<b>${fmt$(r.landed)}</b>`),
     row(`Gross margin at ${fmt$(F.regularPrice,0)} / ${fmt$(F.founderPrice,0)}`, r=>`${pct(1-r.landed/F.regularPrice)} / ${pct(1-r.landed/F.founderPrice)}`),
@@ -1425,7 +1653,13 @@ function renderChecks(P, stations){
   add("decide", `Burn-in length: 4 h holds ${fmtInt(burn.wip)} ${CORE}s`,
     `Burn-in is ${pct(burn.wip/Math.max(1,P.wipCore))} of ${CORE} WIP. Shortening it after the first ${fmtInt(5000)} units, if field returns allow, frees racks and cash. Keep it long for the pilot.`);
   add("data", "Every input is still an estimate", `No CM quote, cycle-time study or pilot build exists yet. Replace these first, in this order: LED, cell and shell prices (largest cost share); seal and quartz-bond yields (largest scrap); cell-install cycle time (largest manual step); and the CM's machine-hour rates.`);
-  add("data", "Certification and testing are not in the unit cost", `The dossier puts certification at $30–80k one-off (UN38.3, IEC 62471, FCC, efficacy lab tests). At ${fmtInt(G.demand)} kits/mo over ${G.amortMonths} months that adds ≈ ${fmt$(55000/(G.demand*G.amortMonths))} per kit. Returns and warranty are also excluded.`);
+  const certOn = F.items.filter(i=>i.on && i.group==="Certification & lab tests").reduce((a,i)=>a+i.amount,0);
+  add("data", "Certification, warranty and inspection", `Certification and lab tests total ${fmtK$(certOn)} one-off in the funding plan (UN38.3, IEC 62133‑2, IEC 62471, FCC, food contact for the ${CORE}, reliability DVT, weld thermal study and more). Spread over ${G.amortMonths} months at ${fmtInt(G.demand)} kits/mo that would be ≈ ${fmt$(certOn/(G.demand*G.amortMonths))} per kit, so it stays out of the unit cost. A ${pct(F.warranty)} warranty reserve sits in the raise, and pre-shipment AQL (${fmt$(G.aqlKit)}/kit) is in the landed cost.`);
+  // country × LED
+  const cl = Object.keys(COUNTRIES).map(c=>({c, v:computePlan(stations, setCountry({...G}, c)).landed})).sort((a,c)=>a.v-c.v);
+  add("decide", `Country of final assembly: ${esc(COUNTRIES[G.country].label)}`, `At this volume and LED tier the kit lands at ${cl.map(x=>`${COUNTRIES[x.c].label} ${fmt$(x.v)}`).join(", ")}. Duty is the biggest swing: ${pct(COUNTRIES.cn.dutyPct,1)} from China vs ${pct(COUNTRIES.vn.dutyPct,1)} from Vietnam (tariffs as of ${TARIFF_ASOF}; check before quoting). Mexico's 0% needs the kit to meet USMCA origin rules with Asian parts inside.`);
+  // RF/Qi face
+  add("risk", "The RF/Qi face is an open design question", `A sealed 316 shell blocks Qi and BLE, so the ${CORE} needs a non-metal face (${fmt$((BOM.find(x=>x.id==="rface")||{cost:0}).cost)} in the BOM, ${fmtK$((F.items.find(i=>i.id==="faceTool")||{amount:0}).amount)} tooling). Ask each supplier to propose it in the RFQ. The final RF/Qi test checks it on every unit.`);
   add("risk", "UV‑C ages plastics near the LEDs", "Collar and cage resin must be UV‑stabilized, and the quartz bond must survive 275 nm. Run an accelerated UV exposure test on molded samples before cutting production molds.");
   $("checks").innerHTML = out.join("");
 }
@@ -1443,33 +1677,30 @@ const VIEWS = {
 let VIEW = "3d";
 try{ const v = localStorage.getItem("factory-sim-view-v2"); if(VIEWS[v]) VIEW = v; }catch(e){}
 let W = VIEWS[VIEW][0], Hc = VIEWS[VIEW][1];
-const BW=138, BH=86;
-const colX = i => 30 + i*165;
+const BW=132, BH=86;
+const colX = i => 20 + i*146;
 const ROWY = [52, 186, 320, 424];
 const POS = {
-  smt:[0,0], aoi:[1,0], flash:[2,0], uvled:[3,0], quartz:[4,0], cell:[5,0],
-  seal:[5,1], leak:[4,1], cal:[3,1], burn:[2,1], pack:[1,1],
+  iqc:[0,0], smt:[1,0], aoi:[2,0], flash:[3,0], uvled:[4,0], quartz:[5,0], cell:[6,0],
+  rface:[6,1], seal:[5,1], leak:[4,1], cal:[3,1], burn:[2,1], rftest:[1,1], pack:[0,1],
   mCollar:[2,2], cFit:[1,2], mCage:[2,3], insert:[1,3],
 };
 function boxOf(id){
-  if(id==="kit") return {x:colX(0), y:ROWY[1], w:BW, h:ROWY[3]+BH-ROWY[1]};
-  if(id==="mCollar") return {x:colX(3), y:ROWY[2], w:BW, h:BH};
-  if(id==="cFit") return {x:colX(2), y:ROWY[2], w:BW, h:BH};
-  if(id==="mCage") return {x:colX(3), y:ROWY[3], w:BW, h:BH};
-  if(id==="insert") return {x:colX(2), y:ROWY[3], w:BW, h:BH};
+  if(id==="kit") return {x:colX(0), y:ROWY[2], w:BW, h:ROWY[3]+BH-ROWY[2]};
   const [c,r]=POS[id]; return {x:colX(c), y:ROWY[r], w:BW, h:BH};
 }
 
 /* Floor plan (logical px; the building is about 60 × 36 m, so 1 px ≈ 6 cm). Flow snakes A → B (right to left) → C, molding in D. */
 const FZ = {
-  recv:{x:60,y:40,w:110,h:130,label:"Receiving & IQC"},
+  recv:{x:60,y:40,w:110,h:130,label:"Receiving"},
+  iqc:{x:60,y:195,w:110,h:82},
   smt:{x:185,y:40,w:245,h:130}, aoi:{x:440,y:40,w:120,h:130}, flash:{x:575,y:40,w:125,h:130},
   uvled:{x:715,y:40,w:135,h:130}, quartz:{x:865,y:40,w:155,h:130},
-  cell:{x:865,y:195,w:155,h:135}, seal:{x:715,y:195,w:135,h:135}, leak:{x:575,y:195,w:125,h:135},
-  cal:{x:440,y:195,w:120,h:135}, burn:{x:185,y:195,w:245,h:135},
-  stores:{x:60,y:195,w:110,h:205,label:"Raw materials"}, liion:{x:60,y:410,w:110,h:70,label:"Li‑ion cage"},
-  pack:{x:185,y:355,w:145,h:125}, qalab:{x:345,y:355,w:125,h:125,label:"QA lab & rework"},
-  mrb:{x:485,y:355,w:75,h:125,label:"Scrap / MRB"},
+  cell:{x:860,y:195,w:160,h:135}, rface:{x:750,y:195,w:100,h:135}, seal:{x:620,y:195,w:120,h:135},
+  leak:{x:500,y:195,w:110,h:135}, cal:{x:385,y:195,w:105,h:135}, burn:{x:185,y:195,w:190,h:135},
+  stores:{x:60,y:285,w:110,h:117,label:"Raw materials"}, liion:{x:60,y:410,w:110,h:70,label:"Li‑ion cage"},
+  rftest:{x:185,y:355,w:100,h:125}, pack:{x:293,y:355,w:100,h:125}, qalab:{x:401,y:355,w:90,h:125,label:"QA lab & rework"},
+  mrb:{x:499,y:355,w:66,h:125,label:"Scrap / MRB"},
   kit:{x:575,y:355,w:185,h:125}, fg:{x:775,y:355,w:125,h:125,label:"Finished goods"},
   ship:{x:915,y:355,w:105,h:125,label:"Shipping dock"},
   mCollar:{x:75,y:515,w:230,h:115}, mCage:{x:320,y:515,w:225,h:115},
@@ -1559,7 +1790,7 @@ function drawFlow(){
   ctx.strokeStyle=C.line; ctx.lineWidth=2;
   const link=(a,b)=>{ const p=center(a), q=center(b); ctx.beginPath(); ctx.moveTo(p[0],p[1]); ctx.lineTo(q[0],q[1]); ctx.stroke(); };
   for(const line in ROUTES){ const rt=ROUTES[line]; for(let i=0;i<rt.length-1;i++) link(rt[i],rt[i+1]); link(rt[rt.length-1],"kit"); }
-  ctx.beginPath(); ctx.moveTo(4, center("smt")[1]); ctx.lineTo(colX(0), center("smt")[1]); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(4, center(ROUTES.core[0])[1]); ctx.lineTo(colX(0), center(ROUTES.core[0])[1]); ctx.stroke();
   const P=PLAN;
   for(const r of P.rows){
     const b=boxOf(r.id), s=SIM.st[r.id];
@@ -1602,7 +1833,7 @@ function stationHit(r, x, y, w, h){
 }
 
 /* ---------- view: factory floor ---------- */
-const GLYPH = { smt:["smtline",3.6], aoi:["aoi",1.1], flash:["tester",1.3], uvled:["smtmini",1.8], quartz:["oven",1.4], cell:["bench",1.5],
+const GLYPH = { iqc:["bench",1.5], rface:["minipress",1.1], rftest:["tester",1.3], smt:["smtline",3.6], aoi:["aoi",1.1], flash:["tester",1.3], uvled:["smtmini",1.8], quartz:["oven",1.4], cell:["bench",1.5],
   seal:["laser",1.1], leak:["tester",1.3], cal:["dark",1.1], burn:["rack",.72], pack:["bench",1.5], kit:["conveyor",3.2],
   mCollar:["press",2.5], mCage:["press",2.5], cFit:["minipress",1.1], insert:["minipress",1.1] };
 function gridFit(x,y,w,h,m,aspect){
@@ -1697,13 +1928,12 @@ function drawFloor(){
   mono(8); ctx.fillStyle=C.uv; ctx.textBaseline="top"; ctx.fillText("ESD AREA", 500, 26);
   rect(60, 496, 500, 140, null, C.ink, 1.2); mono(9); ctx.fillStyle=C.ink; ctx.fillText("MOLDING HALL", 66, 500);
   // support zones
-  zoneBox(FZ.recv, "Receiving & IQC");
-  for(let k=0;k<4;k++) rect(FZ.recv.x+8+(k%2)*48, FZ.recv.y+24+Math.floor(k/2)*30, 40, 22, C.halo, C.line);
-  rect(FZ.recv.x+8, FZ.recv.y+88, 94, 22, C.surface, C.ink); mono(8); ctx.fillStyle=C.muted; ctx.fillText("IQC bench", FZ.recv.x+12, FZ.recv.y+95);
-  hit(FZ.recv.x, FZ.recv.y, FZ.recv.w, FZ.recv.h, "Receiving & incoming inspection", ["Sample-inspect every lot: LED output, cell voltage and UN38.3 papers, quartz transmission at 275 nm, shell dimensions.", "est. layout"]);
+  zoneBox(FZ.recv, "Receiving");
+  for(let k=0;k<6;k++) rect(FZ.recv.x+8+(k%2)*48, FZ.recv.y+24+Math.floor(k/2)*32, 40, 24, C.halo, C.line);
+  hit(FZ.recv.x, FZ.recv.y, FZ.recv.w, FZ.recv.h, "Receiving", ["Lots are held here until incoming QC releases them.", "est. layout"]);
   zoneBox(FZ.stores, "Raw materials");
-  const bins = ["LED","MCU","SENS","PCB","QTZ","QI","SHELL","RESIN","MAG","WT","PACK"];
-  bins.forEach((b,k)=>{ const bx=FZ.stores.x+8+(k%2)*50, by=FZ.stores.y+22+Math.floor(k/2)*29; rect(bx, by, 44, 24, C.bg, C.line); mono(8); ctx.fillStyle=C.ink; ctx.fillText(b, bx+4, by+8); });
+  const bins = ["LED","MCU","SENS","PCB","QTZ","QI","FACE","SHELL","RESIN","MAG","WT","PACK"];
+  bins.forEach((b,k)=>{ const bx=FZ.stores.x+6+(k%3)*34, by=FZ.stores.y+20+Math.floor(k/3)*23; rect(bx, by, 31, 19, C.bg, C.line); mono(7); ctx.fillStyle=C.ink; ctx.fillText(b, bx+3, by+6); });
   hit(FZ.stores.x, FZ.stores.y, FZ.stores.w, FZ.stores.h, "Raw materials store", ["Kitted to each station by cart (gray squares).", `Parts per kit ≈ ${fmt$(BOM.reduce((a,b)=>a+b.cost,0))} at 10k pricing`]);
   zoneBox(FZ.liion, "Li‑ion cage", {stroke:C.err, labelCol:C.err}); hatch(FZ.liion.x+2, FZ.liion.y+18, FZ.liion.w-4, FZ.liion.h-20, C.err, 7);
   hit(FZ.liion.x, FZ.liion.y, FZ.liion.w, FZ.liion.h, "Li‑ion cell storage", ["Fire-rated cabinet, 30–50% state of charge, away from the welder.", "Cells go straight to the cell-install benches."]);
@@ -1890,7 +2120,7 @@ function draw(){
   $("clock").innerHTML = `Day <b>${day}</b> · shift <b>${shift}</b>/${G.shifts} · <b>${String(hh).padStart(2,"0")}:${String(mm).padStart(2,"0")}</b> into production${down ? ` · <b>${down}</b> down` : ""} · kits <b>${fmtInt(SIM.kitsOut)}</b> · ${CORE} WIP now <b>${fmtInt(countCoreWip())}</b>`;
 }
 function countCoreWip(){ let n=0; for(const id of ROUTES.core){ const s=SIM.st[id]; n+=s.q.length+s.busy; } return n + SIM.kitBuf.core; }
-const MATERIAL_STATIONS = ["smt","uvled","quartz","cell","seal","mCollar","mCage","cFit","insert","kit"];
+const MATERIAL_STATIONS = ["smt","uvled","quartz","cell","rface","seal","mCollar","mCage","cFit","insert","kit"];
 function step(dt){
   SIM.advance(dt * (+$("speed").value));
   animT += dt;
@@ -2401,7 +2631,7 @@ vec3 surfPerturb(vec3 sp, vec3 sn, vec2 dH, float fd){
       return {st, arm:a, stack, u(on, t, i){ if(on) armCycle(a, P, Q, (t*.55 + i*.3) % 1); }, park(){ ik(a, new T.Vector3(3.8, 1.35, .2)); a.held.visible = false; }};
     }},
   };
-  const TYPE = { smt:"smtline", aoi:"aoi", flash:"flash", uvled:"smtmini", quartz:"quartz", cell:"bench", seal:"laser", leak:"leak",
+  const TYPE = { iqc:"bench", rface:"minipress", rftest:"flash", smt:"smtline", aoi:"aoi", flash:"flash", uvled:"smtmini", quartz:"quartz", cell:"bench", seal:"laser", leak:"leak",
     cal:"dark", burn:"rack", pack:"bench", kit:"conveyor", mCollar:"press", mCage:"press", cFit:"minipress", insert:"minipress" };
 
   /* ---------- building, support areas, trucks ---------- */
@@ -2455,7 +2685,7 @@ vec3 surfPerturb(vec3 sp, vec3 sn, vec2 dH, float fd){
     truck(g, xL - .2, dz(77), -1, 8, false); truck(g, xL - .2, dz(127), -1, 8, false);
     truck(g, xR + .2, dz(389), 1, 12.2, true);
     { const r = zoneRect("recv"); pallet(g, r.x0 + 1, r.z0 + 1.5, 1.1); pallet(g, r.x0 + 2.4, r.z0 + 1.5, .8); pallet(g, r.x0 + 1, r.z0 + 3.0, 1.3);
-      table(g, 2.4, .8, .9, r.cx, r.z0 + r.d - 1.2); box(g, .3, .45, .3, "dark", r.cx - .5, .9, r.z0 + r.d - 1.2); box(g, .45, .3, .04, "screen", r.cx + .5, 1.0, r.z0 + r.d - 1.45); }
+      pallet(g, r.x0 + 2.4, r.z0 + 3.0, .6); pallet(g, r.x0 + 1, r.z0 + 4.5, .9); pallet(g, r.x0 + 2.4, r.z0 + 4.5, 1.2); }
     { const r = zoneRect("stores");
       for(const zz of [r.z0 + 1.2, r.z0 + 6.2]){ for(let k = 0; k < 4; k++) box(g, .1, 3.4, .1, "blue", r.x0 + .5 + k*1.75, 0, zz - .5), box(g, .1, 3.4, .1, "blue", r.x0 + .5 + k*1.75, 0, zz + .5);
         for(const y of [.05, 1.15, 2.25, 3.3]) box(g, 5.3, .08, .1, "orange", r.x0 + 3.1, y, zz - .5), box(g, 5.3, .08, .1, "orange", r.x0 + 3.1, y, zz + .5);
@@ -2767,7 +2997,7 @@ vec3 surfPerturb(vec3 sp, vec3 sn, vec2 dH, float fd){
     if(hintEl.dataset.down !== String(down)){ hintEl.dataset.down = down; setHint(); }
     let sc = 0, rw = 0; for(const id in SIM.st){ sc += SIM.st[id].scrap; rw += SIM.st[id].rework; }
     const zl = (id, t, line) => zoneLabels[id] && drawLabel(zoneLabels[id], t, "", line, null, false, false);
-    zl("recv", "Receiving & IQC", "sample every lot"); zl("stores", "Raw materials", "carts feed stations"); zl("liion", "Li‑ion cage", "fire cabinets");
+    zl("recv", "Receiving", "lots held for IQC"); zl("stores", "Raw materials", "carts feed stations"); zl("liion", "Li‑ion cage", "fire cabinets");
     zl("qalab", "QA lab & rework", `reworked ${fmtInt(rw)}`); zl("mrb", "Scrap cage", `${fmtInt(sc)} units`);
     zl("fg", "Finished goods", `${fmtInt(SIM.kitsOut)} kits`); zl("ship", "Shipping dock", `${fmtInt(SIM.kitsOut)} shipped`); zl("office", "Office", "planning · QE");
     mrbFill.forEach((f, k) => { f.scale.y = Math.max(.01, Math.min(1, (sc - k*150)/150)); f.position.y = .06 + .65*f.scale.y/2; });
@@ -2786,7 +3016,7 @@ vec3 surfPerturb(vec3 sp, vec3 sn, vec2 dH, float fd){
     if(!r){
       let sc = 0, rw = 0; for(const k in SIM.st){ sc += SIM.st[k].scrap; rw += SIM.st[k].rework; }
       const Z = {
-        recv:["Receiving & incoming inspection", [["Checks", "LED output, cell voltage and UN38.3 papers, quartz transmission at 275 nm, shell dimensions"]]],
+        recv:["Receiving", [["Holds", "incoming lots until incoming QC (next zone) releases them"]]],
         stores:["Raw materials store", [["Parts per kit", fmt$(BOM.reduce((a, b) => a + b.cost, 0)) + " at 10k pricing"], ["Feeds", "carts to each station (gray blocks)"]]],
         liion:["Li‑ion cell storage", [["Storage", "fire-rated cabinets, 30–50% charge, away from the welder"]]],
         qalab:["QA lab & rework bench", [["Reworked this run", fmtInt(rw)], ["Equipment", "reference UV‑C meter, drop tower, soak chamber"]]],
@@ -2839,7 +3069,7 @@ vec3 surfPerturb(vec3 sp, vec3 sn, vec2 dH, float fd){
   const orb = {tx:0, tz:2, r:46, th:.28, ph:.86};
   const walk = {x:(120 - OX)*S, z:(182 - OZ)*S, yaw:-Math.PI/2, pitch:-.08};
   const keys = {};
-  const FLY = ["recv", "stores", "smt", "aoi", "flash", "uvled", "quartz", "cell", "seal", "leak", "cal", "burn", "pack", "mCollar", "mCage", "cFit", "insert", "kit", "fg", "ship"];
+  const FLY = ["recv", "iqc", "stores", "smt", "aoi", "flash", "uvled", "quartz", "cell", "rface", "seal", "leak", "cal", "burn", "rftest", "pack", "mCollar", "mCage", "cFit", "insert", "kit", "fg", "ship"];
   let fly = {t:0, from:null};
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   function setCam(m){
@@ -3268,6 +3498,12 @@ $("seal-laser").addEventListener("click",()=>setSeal("laser"));
 $("seal-us").addEventListener("click",()=>setSeal("us"));
 const setMode = v => { G.mode=v; syncControls(); update(false); };
 $("mode-cm").addEventListener("click",()=>setMode("cm"));
+for(const c in COUNTRIES) $("cty-"+c).addEventListener("click",()=>{ setCountry(G, c); syncControls(); update(true); });
+for(const t in LED_TIERS) $("led-"+t).addEventListener("click",()=>{ G.ledTier=t; setLedTier(BOM, t); syncControls(); update(true); });
+for(const b in BLE_OPTIONS) $("ble-"+b).addEventListener("click",()=>{ G.ble=b; setBle(BOM, F, b); syncControls(); buildFunding(); update(true); });
+$("ramp").addEventListener("change", e=>{ G.ramp=e.target.checked; update(true); });
+$("csv").addEventListener("click", downloadCsv);
+$("csv2").addEventListener("click", downloadCsv);
 $("mode-own").addEventListener("click",()=>setMode("own"));
 $("play").addEventListener("click",()=>{ playing=!playing; $("play").textContent=playing?"Pause":"Play"; $("play").setAttribute("aria-pressed",playing); });
 $("restart").addEventListener("click",()=>restartSim());
