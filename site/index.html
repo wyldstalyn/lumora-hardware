@@ -127,6 +127,17 @@ legend{font-weight:600;font-size:.95rem;padding:0;margin-bottom:6px}
 .faq div{display:flex;flex-direction:column;gap:6px}
 .faq p{color:var(--muted);font-size:.97rem}
 
+.slots{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:12px}
+.slot{height:84px;border:1.5px dashed var(--line);border-radius:12px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:.78rem;letter-spacing:.06em;color:var(--muted);text-align:center;padding:8px}
+@media (max-width:760px){.slots{grid-template-columns:repeat(2,1fr)}}
+.mono-sel{font-family:var(--mono);user-select:all}
+.tv{background:var(--uv);color:var(--uv-ink);padding-block:56px}
+.tv .lede,.tv .muted{color:var(--uv-ink);opacity:.9}
+.tv-in{display:grid;grid-template-columns:auto 1fr;gap:36px;align-items:center}
+.badge{width:150px;height:150px;border-radius:50%;background:var(--uv-ink);color:var(--uv);display:flex;align-items:center;justify-content:center;text-align:center;font-family:var(--display);font-weight:800;font-stretch:118%;font-size:1.15rem;line-height:1.1;transform:rotate(-10deg);box-shadow:0 0 0 6px var(--uv),0 0 0 9px var(--uv-ink)}
+@media (prefers-reduced-motion: no-preference){.badge{animation:wobble 4s ease-in-out infinite}}
+@keyframes wobble{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(-4deg) scale(1.03)}}
+@media (max-width:620px){.tv-in{grid-template-columns:1fr}.badge{width:120px;height:120px;font-size:.95rem}}
 footer{border-top:1px solid var(--line);padding-block:36px 48px}
 footer .in{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;align-items:flex-start}
 footer p{font-size:.85rem;color:var(--muted);max-width:70ch}
@@ -302,7 +313,34 @@ footer a{color:var(--uv)}
   </div>
 </section>
 
-<section class="band" id="open">
+<section class="band" id="partners">
+  <div class="in stack">
+    <span class="eyebrow">Brand partners</span>
+    <h2>Brand partners: coming soon</h2>
+    <p class="lede">We're building “UV‑ready” lids that bottle brands can sell under their own name, with the Lumora Core inside. If you make water bottles, we'd love to talk.</p>
+    <div class="slots" aria-label="Open partner slots">
+      <div class="slot">Your brand here</div>
+      <div class="slot">Your brand here</div>
+      <div class="slot">Your brand here</div>
+      <div class="slot">Your brand here</div>
+      <div class="slot">Your brand here</div>
+    </div>
+    <p class="muted" style="font-size:.95rem">Partnership enquiries: <span class="mono-sel">[partners email]</span></p>
+  </div>
+</section>
+
+<section class="tv" aria-label="Not yet seen on TV">
+  <div class="in tv-in">
+    <div class="badge" aria-hidden="true"><span>AS SEEN<br>ON TV*</span></div>
+    <div class="stack" style="gap:10px">
+      <h2>As seen on TV*</h2>
+      <p class="lede">*Not yet. But our infomercial fern is in hair and makeup, the host has whitened his teeth twice, and we've practiced our pitch to a fish tank. The fish were not impressed. The fish were not investors.</p>
+      <p class="muted">Dear Sharks: our tank is ready whenever you are.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="open">
   <div class="in stack">
     <span class="eyebrow">Built in the open</span>
     <h2>See the design files</h2>
