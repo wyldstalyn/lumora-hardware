@@ -137,6 +137,15 @@ tfoot td{font-weight:600}
 .check p{font-size:.86rem;color:var(--muted)}
 .check h3{font-size:.92rem}
 
+.note{display:flex;gap:10px;align-items:flex-start;background:var(--halo);border-radius:9px;padding:10px 12px;font-size:.88rem}
+.note b{font-family:var(--mono);font-size:.7rem;letter-spacing:.08em;background:var(--uv);color:var(--uv-ink);border-radius:3px;padding:2px 6px;white-space:nowrap}
+.fund-ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.fund-ctl .card{gap:8px;align-content:start}
+.fund-ctl .row{display:grid;grid-template-columns:minmax(0,1fr) 6.5em;gap:8px;align-items:center;font-size:.82rem}
+.fund-ctl .row input{width:100%;font:inherit;font-family:var(--mono);font-size:.8rem;padding:3px 5px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);text-align:right}
+td input.wide{width:7.5em}
+td.muted,span.muted{color:var(--muted)}
+.cashsvg{width:100%;height:auto;display:block}
 footer{border-top:1px solid var(--line);padding-block:20px 32px;color:var(--muted);font-size:.8rem}
 footer .wrap{display:grid;gap:6px}
 textarea{width:100%;min-height:90px;font-family:var(--mono);font-size:.74rem;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px}
@@ -149,7 +158,7 @@ textarea{width:100%;min-height:90px;font-family:var(--mono);font-size:.74rem;bac
     <h1 id="hero-title">Lumora <em>Factory Simulator</em></h1>
     <p id="hero-lede">The planned production line for the Core and its Starter Kit, station by station. Change the volume, yields, shifts or sealing method and watch the bottleneck, work in progress and cost per kit move.</p>
     <div class="banner"><b>ESTIMATES</b><span>Nothing is manufactured yet. Every cycle time, yield, rate and price below is a planning estimate from the concept BOM and typical contract-manufacturer figures, not a quote or a measurement. Each one is editable.</span></div>
-    <div class="links"><a href="https://github.com/wyldstalyn/lumora-hardware/tree/main/sim" target="_blank" rel="noopener">Source on GitHub</a><a href="#stations">Station assumptions</a><a href="#cost">Cost per kit</a><a href="#scale">1k → 50k</a><a href="#check">Plan check</a></div>
+    <div class="links"><a href="https://github.com/wyldstalyn/lumora-hardware/tree/main/sim" target="_blank" rel="noopener">Source on GitHub</a><a href="#stations">Station assumptions</a><a href="#cost">Cost per kit</a><a href="#scale">1k → 50k</a><a href="#funding">Funding the factory</a><a href="#check">Plan check</a></div>
   </div>
 </header>
 
@@ -202,7 +211,6 @@ textarea{width:100%;min-height:90px;font-family:var(--mono);font-size:.74rem;bac
     <div class="ctl"><label for="g-margin">CM margin on ex-works cost</label><input class="numin" type="number" id="g-margin" step="0.01" min="0"></div>
     <div class="ctl"><label for="g-own">Own-line overhead, $/month</label><input class="numin" type="number" id="g-own" step="1000" min="0"><small>Building, quality and process engineers, planning.</small></div>
     <div class="ctl"><label for="g-depr">Equipment depreciation (months)</label><input class="numin" type="number" id="g-depr" step="1" min="1"></div>
-    <div class="ctl"><label for="g-freight">Freight, duty &amp; landing, % of ex-works</label><input class="numin" type="number" id="g-freight" step="0.01" min="0"></div>
     <div class="ctl"><label for="g-target">Target landed kit cost, $</label><input class="numin" type="number" id="g-target" step="0.5" min="0"><small>Concept dossier estimate: ≈ $26.</small></div>
     <hr>
     <div class="quick" style="flex-wrap:wrap"><button type="button" id="reset">Reset all</button><button type="button" id="copy">Copy scenario</button><button type="button" id="paste-toggle">Load scenario</button></div>
@@ -269,11 +277,60 @@ textarea{width:100%;min-height:90px;font-family:var(--mono);font-size:.74rem;bac
           <p class="st-note" id="recon-note"></p>
         </div>
       </div>
+      <div class="card">
+        <div class="sec-head"><h3>Landed cost, line by line</h3><span class="num" id="landed-total"></span></div>
+        <p class="st-note">Unit prices are estimates at about 10,000 units (the dossier's basis). The per-kit column applies the volume price curve at the demand you set (×<span id="landed-bomf"></span>). Parts lost to scrap, line conversion and landing costs come from the model. Edit any white cell. <span class="est">all est.</span></p>
+        <div class="tbl" style="border:0"><table id="landed"><thead><tr><th>Item</th><th class="n">Unit price at 10k</th><th class="n">Per kit at this volume</th><th class="n">Dossier</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
+      </div>
     </section>
 
     <section id="scale" aria-labelledby="h-scale">
       <div class="sec-head"><h2 id="h-scale">What it takes to scale</h2><p>Each column re-sizes the line for that volume and picks the shift pattern with the lowest landed cost, keeping your other assumptions. <span class="est">est.</span></p></div>
       <div class="tbl"><table id="scale-table"><thead></thead><tbody></tbody></table></div>
+    </section>
+
+    <section id="funding" aria-labelledby="h-fund">
+      <div class="sec-head"><h2 id="h-fund">Funding the factory</h2><p>What it takes to pay for tooling, certification, the first production run and the campaign from preorders, with an explicit budget for mistakes. Uses the line plan above (sealing, CM vs own, labor, yields). <span class="est">all est.</span></p></div>
+      <div class="note"><b>NOTHING SPENT</b><span>No money has been raised or spent, no campaign has launched, and no supplier has quoted. Every figure here is a planning estimate to show the shape of the raise, and each one is editable.</span></div>
+      <div class="kpis" id="fund-kpis"></div>
+      <div class="fund-ctl">
+        <div class="card"><h3>Pricing</h3>
+          <div class="row"><label for="f-founderPrice">Founder price, $</label><input type="number" id="f-founderPrice" data-f="founderPrice" step="1" min="1"></div>
+          <div class="row"><label for="f-regularPrice">Regular price, $</label><input type="number" id="f-regularPrice" data-f="regularPrice" step="1" min="1"></div>
+          <div class="ctl"><label for="f-mix">Backers at founder price <output id="o-mix"></output></label><input type="range" id="f-mix" data-f="mix" min="0" max="1" step="0.05"></div>
+        </div>
+        <div class="card"><h3>Campaign</h3>
+          <div class="row"><label for="f-platform">Platform fee (0.05 = 5%)</label><input type="number" id="f-platform" data-f="platform" step="0.005" min="0"></div>
+          <div class="row"><label for="f-processing">Payment processing</label><input type="number" id="f-processing" data-f="processing" step="0.005" min="0"></div>
+          <div class="row"><label for="f-ads">Campaign ads, share of pledges</label><input type="number" id="f-ads" data-f="ads" step="0.01" min="0"></div>
+          <div class="row"><label for="f-fulfil">Fulfillment + postage, $/backer</label><input type="number" id="f-fulfil" data-f="fulfil" step="0.5" min="0"></div>
+          <div class="row"><label for="f-mailer">Shipping mailer, $/backer</label><input type="number" id="f-mailer" data-f="mailer" step="0.1" min="0"></div>
+          <div class="row"><label for="f-shipCharge">Shipping charged to backer, $</label><input type="number" id="f-shipCharge" data-f="shipCharge" step="1" min="0"></div>
+        </div>
+        <div class="card"><h3>First production run</h3>
+          <div class="row"><label for="f-spare">Spares and replacements</label><input type="number" id="f-spare" data-f="spare" step="0.01" min="0"></div>
+          <div class="row"><label for="f-moq">CM minimum order, kits</label><input type="number" id="f-moq" data-f="moq" step="100" min="0"></div>
+          <div class="row"><label for="f-lineRate">Line rate, kits / month</label><input type="number" id="f-lineRate" data-f="lineRate" step="1000" min="100"></div>
+          <div class="row"><label for="f-deliveryMonths">Months from close to first delivery</label><input type="number" id="f-deliveryMonths" data-f="deliveryMonths" step="1" min="4"></div>
+        </div>
+        <div class="card"><h3>Mistakes budget</h3>
+          <div class="row"><label for="f-contingency">Contingency on build costs</label><input type="number" id="f-contingency" data-f="contingency" step="0.01" min="0"></div>
+          <div class="row"><label for="f-extraScrapPct">First-run scrap above plan</label><input type="number" id="f-extraScrapPct" data-f="extraScrapPct" step="0.01" min="0"></div>
+          <div class="row"><label for="f-slipMonths">Schedule slip, months</label><input type="number" id="f-slipMonths" data-f="slipMonths" step="1" min="0"></div>
+          <div class="row"><label for="f-carryPerMonth">Carrying cost, $/month of slip</label><input type="number" id="f-carryPerMonth" data-f="carryPerMonth" step="500" min="0"></div>
+          <small class="st-note">Build costs = one-time costs + first run + fulfillment.</small>
+        </div>
+      </div>
+      <div class="cost-grid">
+        <div class="card"><h3>Where the raise goes</h3><div class="tbl" style="border:0"><table id="raise"><thead><tr><th>At the funding goal</th><th class="n">Amount</th><th class="n">Share</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div></div>
+        <div class="card"><div class="sec-head"><h3>Cash, launch to last delivery</h3><span class="num" id="cash-note"></span></div><svg id="cash" class="cashsvg" viewBox="0 0 640 260" role="img" aria-label="Cash balance by month"></svg><p class="st-note" id="cash-text"></p></div>
+      </div>
+      <div class="card"><h3>One-time costs</h3><p class="st-note">Month is months after the campaign closes; negative means before launch, paid by the founders. Rows marked "line" come from the station table at the first-run line rate.</p>
+        <div class="tbl" style="border:0"><table id="onetime"><thead><tr><th>Include</th><th>Item</th><th class="n">Estimate $</th><th class="n">Month</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div></div>
+      <div class="cost-grid">
+        <div class="card"><div class="sec-head"><h3>Likely mistakes</h3><span id="mist-pill"></span></div><div class="tbl" style="border:0"><table id="mistakes"><thead><tr><th>Mistake</th><th class="n">Estimate $</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div><p class="st-note" id="mist-note"></p></div>
+        <div class="card"><h3>Goal and stretch goals</h3><p class="st-note">Each extra bottle brand's lid is one stretch goal that pays for its mold, gasket fixture and fit testing.</p><div class="tbl" style="border:0"><table id="stretch"><thead><tr><th>Unlocks</th><th class="n">Tooling $</th><th class="n">Pledges</th><th class="n">Backers</th></tr></thead><tbody></tbody></table></div></div>
+      </div>
     </section>
 
     <section id="check" aria-labelledby="h-check">
@@ -312,7 +369,8 @@ const GLOBAL_DEFAULTS = {
   cmChangeover: 0.25,  // CM bills used hours + 25% for setup, changeover and minimum run
   ownOverhead: 60000,
   deprMonths: 60,
-  freightPct: 0.14,
+  freightKit: 0.85,    // $ per kit, sea freight + drayage + customs broker, China → US warehouse
+  dutyPct: 0.10,       // duty + tariff on customs value; depends on HTS code and current US tariffs
   target: 26,
   seal: "laser",       // "laser" | "us"
   mode: "cm",          // "cm" | "own"
@@ -480,11 +538,12 @@ function computePlan(stations, g){
   const overhead = g.mode === "own" ? g.ownOverhead : 0;
   const exw = (totals.mat + totals.labor + totals.machine + totals.tooling + overhead) / good;
   const marginPU = g.mode === "cm" ? exw * g.cmMargin : 0;
-  const freightPU = (exw + marginPU) * g.freightPct;
-  const landed = exw + marginPU + freightPU;
+  const dutyPU = (exw + marginPU) * g.dutyPct;
+  const freightPU = g.freightKit;
+  const landed = exw + marginPU + dutyPU + freightPU;
 
   // per-line landed (for dossier reconciliation); kitting + packaging count with the Core (dossier BOM includes packaging)
-  const mult = (1 + (g.mode==="cm"?g.cmMargin:0)) * (1 + g.freightPct);
+  const mult = (1 + (g.mode==="cm"?g.cmMargin:0)) * (1 + g.dutyPct);
   const ovPU = overhead / good;
   const lineCost = k => (lines[k].mat + lines[k].labor + lines[k].machine + lines[k].tooling) / good;
   const coreEx = lineCost("core") + lineCost("kit") + ovPU * 0.85;
@@ -510,9 +569,10 @@ function computePlan(stations, g){
       tooling: totals.tooling / good,
       overhead: ovPU,
       margin: marginPU,
+      duty: dutyPU,
       freight: freightPU,
     },
-    recon:{ core: coreEx*mult, collar: collarEx*mult, cage: cageEx*mult, coreConv, coreScrapMat },
+    recon:{ core: coreEx*mult + freightPU*0.8, collar: collarEx*mult + freightPU*0.1, cage: cageEx*mult + freightPU*0.1, coreConv, coreScrapMat },
     wipUnits, wipCore, coreLead, coreScrapUnits, coreStarts,
     wipValue: wipCore * ROUTES.core.reduce((a,id)=>a + stations.find(s=>s.id===id).mat*bomF, 0) * 0.7,
   };
@@ -526,6 +586,152 @@ function scaleStudy(stations, g, volume){
     if(!best || p.landed < best.landed - 0.005) best = {...p, shifts:sh};
   }
   return best;
+}
+
+/* ===================== BILL OF MATERIALS (editable, priced at ~10k units) ===================== */
+// station = where the part enters the line (so scrap there loses it). dossier = concept-dossier line, where one exists.
+const BOM_DEFAULTS = [
+  {id:"led",    group:"core",   name:"4 × UV‑C LEDs, 270–280 nm (2 per face)", cost:4.80, station:"uvled",  dossier:4.80},
+  {id:"mcu",    group:"core",   name:"MCU with BLE + LED driver",               cost:2.20, station:"smt",    dossier:2.20},
+  {id:"cell",   group:"core",   name:"Li‑ion cell ~400 mAh + protection",       cost:1.80, station:"cell",   dossier:1.80},
+  {id:"qi",     group:"core",   name:"Qi receiver coil + IC",                   cost:1.60, station:"cell",   dossier:1.60},
+  {id:"quartz", group:"core",   name:"2 × JGS1 quartz windows",                 cost:1.40, station:"quartz", dossier:1.40},
+  {id:"sens",   group:"core",   name:"Sensors: UV photodiode, hall, water, IMU", cost:1.10, station:"smt",   dossier:1.10},
+  {id:"shell",  group:"core",   name:"316 stainless shell + silicone seal",     cost:2.20, station:"seal",   dossier:2.20},
+  {id:"pcb",    group:"core",   name:"Bare PCBs (main + 2 face boards)",        cost:0.60, station:"smt",    dossier:null},
+  {id:"pack",   group:"kit",    name:"Starter Kit retail box + insert",         cost:1.00, station:"kit",    dossier:1.00},
+  {id:"cres",   group:"collar", name:"Collar resin, UV‑stabilized PP (~22 g)",  cost:0.38, station:"mCollar",dossier:null},
+  {id:"cmag",   group:"collar", name:"Interlock magnet + silicone neck gasket", cost:0.32, station:"cFit",   dossier:null},
+  {id:"kres",   group:"cage",   name:"Cage resin, UV‑stabilized PP (~14 g)",    cost:0.22, station:"mCage",  dossier:null},
+  {id:"kwt",    group:"cage",   name:"Stainless weight insert, 30 × 4 mm",      cost:0.40, station:"insert", dossier:null},
+];
+function cloneBom(){ return BOM_DEFAULTS.map(b=>({...b})); }
+function applyBom(stations, bom){
+  const by = {}; for(const b of bom) by[b.station] = (by[b.station]||0) + b.cost;
+  return stations.map(s=>({...s, mat: by[s.id]||0}));
+}
+
+/* ===================== FUNDING (preorder-funded tooling and first run) ===================== */
+// month: months after the campaign closes (negative = before launch, paid by the founders).
+const ONE_TIME_DEFAULTS = [
+  {id:"shellDies", group:"Tooling & fixtures", name:"Core shell dies: 316 deep‑draw + trim, both halves", amount:22000, month:1, on:true, note:"Owned by you, held at the shell supplier."},
+  {id:"iec62471",  group:"Certification & lab tests", name:"IEC 62471 photobiological safety", amount:6000, month:3, on:true, note:"UV‑C eye and skin exposure classification."},
+  {id:"un383",     group:"Certification & lab tests", name:"UN38.3 battery transport test", amount:8000, month:3, on:true, note:"Needed to ship a Li‑ion device by air or sea."},
+  {id:"fcc",       group:"Certification & lab tests", name:"FCC Part 15 + Bluetooth SIG listing", amount:15000, month:3, on:true, note:"Using a pre-certified BLE module lowers this."},
+  {id:"epa",       group:"Certification & lab tests", name:"EPA establishment registration + label review", amount:1500, month:2, on:true, note:"UV devices that claim to kill germs are pesticidal devices: the factory must be EPA-registered and claims must be backed."},
+  {id:"ip68",      group:"Certification & lab tests", name:"IP68 type test (1.5 m, 30 min)", amount:3000, month:3, on:true, note:"Sample-based type test at a lab."},
+  {id:"foodc",     group:"Certification & lab tests", name:"Food-contact compliance, collar and cage resins", amount:3000, month:3, on:true, note:"FDA 21 CFR and LFGB material declarations and migration tests."},
+  {id:"iec62368",  group:"Certification & lab tests", name:"IEC 62368‑1 product safety (retail-ready)", amount:12000, month:4, on:true, note:"Not legally required for direct sales; most retailers ask for it."},
+  {id:"nsf55",     group:"Certification & lab tests", name:"NSF/ANSI 55 (optional)", amount:25000, month:5, on:false, note:"Only if you want an NSF claim. Off by default."},
+  {id:"lab",       group:"Certification & lab tests", name:"Independent efficacy lab tests (E. coli, Staph) in real bottles", amount:12000, month:4, on:true, note:"Lid and drop-in mode, 0/1/3 min, inside a 40 oz Stanley and a Hydro Flask."},
+  {id:"nre",       group:"Engineering & prototypes", name:"Engineering NRE: electronics, firmware, DFM with the CM", amount:45000, month:1, on:true, note:"Contract engineers; less if founders do it."},
+  {id:"app",       group:"Engineering & prototypes", name:"Companion app (BLE): build and store listings", amount:15000, month:2, on:true, note:""},
+  {id:"proto1",    group:"Engineering & prototypes", name:"Prototype round 1: works-like units for the video", amount:6000, month:-2, on:true, note:"Before launch, so paid by the founders."},
+  {id:"proto2",    group:"Engineering & prototypes", name:"EVT build: ~50 units from soft tooling", amount:15000, month:2, on:true, note:""},
+  {id:"proto3",    group:"Engineering & prototypes", name:"DVT/PVT build: ~200 units on production tooling", amount:25000, month:4, on:true, note:""},
+  {id:"video",     group:"Launch prep", name:"Campaign video and photography", amount:8000, month:-1, on:true, note:"Before launch."},
+  {id:"prelaunch", group:"Launch prep", name:"Pre-launch ads to build the email list", amount:15000, month:-1, on:true, note:"Before launch. Campaign ads during the campaign are a % of pledges (below)."},
+  {id:"legal",     group:"Launch prep", name:"Patent freedom-to-operate search + provisional filing", amount:12000, month:-1, on:true, note:"Dossier flags LARQ and HydroCap patents as a high risk."},
+];
+const MISTAKE_DEFAULTS = [
+  {id:"moldRework", name:"Mold rework, T1 → T2 steel changes after first shots", amount:8000},
+  {id:"certRetest", name:"Failed certification and retest", amount:9000},
+  {id:"ledChange",  name:"LED supplier change and re-qualification", amount:12000},
+];
+const BRAND_DEFAULTS = [
+  {id:"hydro",   name:"Hydro Flask Wide Mouth lid", amount:20000},
+  {id:"stanley", name:"Stanley Quencher lid",       amount:28000},
+  {id:"owala",   name:"Owala FreeSip lid",          amount:28000},
+  {id:"yeti",    name:"Yeti Rambler lid",           amount:20000},
+];
+const FUND_DEFAULTS = {
+  founderPrice:59, regularPrice:69, mix:0.6,
+  platform:0.05, processing:0.04, ads:0.12,
+  fulfil:7.5, mailer:0.6, shipCharge:0,
+  spare:0.05, moq:1000, lineRate:10000, deliveryMonths:8,
+  contingency:0.20, extraScrapPct:0.05, slipMonths:3, carryPerMonth:6000,
+};
+function cloneFund(){ return {...FUND_DEFAULTS, items:ONE_TIME_DEFAULTS.map(x=>({...x})), mistakes:MISTAKE_DEFAULTS.map(x=>({...x})), brands:BRAND_DEFAULTS.map(x=>({...x}))}; }
+
+/** Tooling, fixtures and custom test equipment implied by the station table at a given plan. */
+function lineTooling(p){
+  const by = id => p.rows.find(r=>r.id===id);
+  const tool = ids => ids.reduce((a,id)=>{const r=by(id); return a + r.m*r.s.tool;},0);
+  const cap  = ids => ids.reduce((a,id)=>{const r=by(id); return a + r.m*r.s.capex;},0);
+  const G = "Tooling & fixtures", note = "From the station table at first-run volume.";
+  return [
+    {id:"moldCollar", group:G, name:"Injection mold: 63‑400 lid collar", amount:tool(["mCollar"]), month:1, computed:true, note},
+    {id:"moldCage",   group:G, name:"Injection mold: drop‑in cage", amount:tool(["mCage"]), month:1, computed:true, note},
+    {id:"fixtures",   group:G, name:"Assembly fixtures, SMT stencils, quartz-bond and seal tooling", amount:tool(["smt","aoi","uvled","quartz","cell","seal","pack","cFit","insert","kit"]), month:2, computed:true, note},
+    {id:"testFix",    group:G, name:"Test fixtures & jigs: flash/test, IP68 leak, UV calibration, burn‑in", amount:tool(["flash","leak","cal","burn"]), month:3, computed:true, note},
+    {id:"testEq",     group:G, name:"Custom test equipment for the CM: leak testers, UV calibration rigs, burn‑in racks", amount:cap(["leak","cal","burn"]), month:3, computed:true, note:"Equipment capex of those stations; a CM won't own these."},
+  ];
+}
+
+/** All costs of a campaign with n backers. c = mistakes budget as a share of build costs. */
+function fundingCost(n, stations, g, F, c){
+  const run = Math.max(F.moq, Math.ceil(n * (1 + F.spare)));
+  const vol = Math.max(100, Math.min(run, F.lineRate));            // the line is sized for this monthly rate
+  const p = scaleStudy(stations, g, vol);
+  const prodMonths = Math.max(1, Math.ceil(run / Math.max(100, F.lineRate)));
+  const unit = p.landed - p.perKit.tooling;         // tooling is paid up front from the raise, not per unit
+  const comp = lineTooling(p);
+  const items = comp.concat(F.items.filter(i=>i.on));
+  const oneTime = items.reduce((a,i)=>a+i.amount,0);
+  const inventory = run * unit;
+  const fulfil = n * (F.fulfil + F.mailer - F.shipCharge);
+  const base = oneTime + inventory + fulfil;
+  const cont = c * base;
+  const avg = F.mix*F.founderPrice + (1-F.mix)*F.regularPrice;
+  const pledges = n * avg;
+  const fees = pledges * (F.platform + F.processing);
+  const ads = pledges * F.ads;
+  return {n, run, vol, prodMonths, unit, p, comp, items, oneTime, inventory, fulfil, base, cont, fees, ads, total: base+cont+fees+ads, pledges, avg};
+}
+/** Smallest backer count whose pledges cover every cost. Returns null if no count does. */
+function solveBackers(stations, g, F, c){
+  const ok = n => { const r = fundingCost(n, stations, g, F, c); return r.pledges >= r.total; };
+  let lo = 0, hi = 50;
+  while(!ok(hi)){ lo = hi; hi = Math.ceil(hi*1.3); if(hi > 2e6) return null; }
+  while(hi - lo > 1){ const mid = (lo+hi) >> 1; if(ok(mid)) hi = mid; else lo = mid; }
+  return fundingCost(hi, stations, g, F, c);
+}
+function namedMistakes(F, r){
+  return F.mistakes.map(m=>({...m, computed:false})).concat([
+    {id:"scrap", name:`First-run scrap above plan (+${Math.round(F.extraScrapPct*100)}% of the run)`, amount:F.extraScrapPct * r.run * r.unit, computed:true},
+    {id:"slip",  name:`Schedule slip: ${F.slipMonths} months × carrying cost`, amount:F.slipMonths * F.carryPerMonth, computed:true},
+  ]);
+}
+/** Stretch goals: pledges needed to also fund each extra brand's lid tooling. */
+function stretchGoals(F, r, c){
+  const per = r.avg*(1-F.platform-F.processing-F.ads) - ((1+F.spare)*r.unit + F.fulfil + F.mailer - F.shipCharge)*(1+c);
+  let cum = r.pledges;
+  return F.brands.map(b=>{
+    if(per <= 0) return {...b, pledges:Infinity, backers:Infinity};
+    cum += b.amount*(1+c)/per * r.avg;
+    return {...b, pledges:cum, backers:Math.ceil(cum / r.avg)};
+  });
+}
+/** Monthly cash flow from before launch to the last delivery. Campaign ads are settled from the payout. */
+function cashTimeline(F, r){
+  const D0 = Math.max(4, Math.round(F.deliveryMonths));      // first kits reach backers
+  const D = D0 + r.prodMonths - 1;                              // last kits reach backers
+  const start = Math.min(-1, ...r.items.map(i=>Math.round(i.month)));
+  const months = []; for(let m=start; m<=D; m++) months.push(m);
+  const flow = Object.fromEntries(months.map(m=>[m,0]));
+  const clamp = m => Math.min(D, Math.max(start, Math.round(m)));
+  for(const i of r.items) flow[clamp(i.month)] -= i.amount;
+  const payout = r.pledges * (1 - F.platform - F.processing);
+  flow[0] += payout - r.ads;
+  flow[clamp(D0-3)] -= 0.4 * r.inventory;                       // CM deposit on the production PO
+  for(let k=0;k<r.prodMonths;k++){                              // balance as each month's batch ships
+    flow[clamp(D0-1+k)] -= 0.6 * r.inventory / r.prodMonths;
+    flow[clamp(D0+k)] -= r.fulfil / r.prodMonths;
+  }
+  for(let m=1; m<=D; m++) flow[m] -= r.cont / D;   // mistakes budget, drawn down as they happen
+  let cum = 0, minPre = 0, low = Infinity, lowM = 0;
+  const bal = months.map(m=>{ cum += flow[m]; if(m<0) minPre = Math.min(minPre, cum); if(m>=0 && cum<low){low=cum; lowM=m;} return {m, flow:flow[m], bal:cum}; });
+  return {D0, D, bal, payout, founderCash: Math.max(0, -minPre), low, lowM};
 }
 
 if (typeof module !== "undefined") module.exports = {PRODUCT, GLOBAL_DEFAULTS, STATION_DEFAULTS, SEAL_OPTIONS, DOSSIER, ROUTES, cloneStations, applySeal, computePlan, scaleStudy, effYield};
@@ -636,28 +842,40 @@ document.title = PRODUCT + " Factory Simulator";
 $("hero-title").innerHTML = PRODUCT + " <em>Factory Simulator</em>";
 $("foot-name").textContent = PRODUCT;
 
-const STORE_KEY = "factory-sim-scenario-v1";
+const STORE_KEY = "factory-sim-scenario-v2";
 let G = {...GLOBAL_DEFAULTS};
 let ST = cloneStations();
+let BOM = cloneBom();
+let F = cloneFund();
 let machinesManual = {};   // id -> machines when auto is off
+function loadScenario(o){
+  G = {...GLOBAL_DEFAULTS, ...(o.g||{})}; ST = cloneStations(); BOM = cloneBom(); F = cloneFund();
+  if(o.st) mergeStations(o.st);
+  if(o.b) for(const x of o.b){ const b=BOM.find(y=>y.id===x.id); if(b && typeof x.cost==="number") b.cost=x.cost; }
+  if(o.f){
+    for(const k in FUND_DEFAULTS) if(typeof o.f[k]==="number") F[k]=o.f[k];
+    for(const key of ["items","mistakes","brands"]) if(Array.isArray(o.f[key])) for(const x of o.f[key]){ const t=F[key].find(y=>y.id===x.id); if(t){ if(typeof x.amount==="number") t.amount=x.amount; if(typeof x.month==="number") t.month=x.month; if(typeof x.on==="boolean") t.on=x.on; } }
+  }
+  machinesManual = o.m||{};
+}
+function mergeStations(list){ for(const o of list){ const s=ST.find(x=>x.id===o.id); if(s) for(const k of ["cyc","b","y","rw","ops","rate","capex","tool"]) if(typeof o[k]==="number") s[k]=o[k]; } }
 try{
   const saved = JSON.parse(localStorage.getItem(STORE_KEY)||"null");
-  if(saved && saved.g && saved.st){ G = {...G, ...saved.g}; mergeStations(saved.st); machinesManual = saved.m||{}; }
+  if(saved && saved.g && saved.st) loadScenario(saved);
 }catch(e){}
-function mergeStations(list){ for(const o of list){ const s=ST.find(x=>x.id===o.id); if(s) for(const k of ["cyc","b","y","rw","ops","rate","capex","tool","mat"]) if(typeof o[k]==="number") s[k]=o[k]; } }
 function save(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(scenario())); }catch(e){} }
-function scenario(){ return {product:PRODUCT, g:G, st:ST.map(({id,cyc,b,y,rw,ops,rate,capex,tool,mat})=>({id,cyc,b,y,rw,ops,rate,capex,tool,mat})), m:machinesManual}; }
+function scenario(){ return {product:PRODUCT, g:G, st:ST.map(({id,cyc,b,y,rw,ops,rate,capex,tool})=>({id,cyc,b,y,rw,ops,rate,capex,tool})), b:BOM.map(({id,cost})=>({id,cost})), f:F, m:machinesManual}; }
 
 /* effective stations: seal option overrides seal/leak; user edits to those cells are stored per seal option */
 let sealEdits = {laser:{}, us:{}};
 function effectiveStations(){
-  const base = applySeal(ST, G.seal);
-  return base.map(s=>{
+  const base = applySeal(ST, G.seal).map(s=>{
     const o = (s.id==="seal"||s.id==="leak") ? sealEdits[G.seal][s.id] : null;
     const x = o ? {...s, ...o} : {...s};
     x.m = machinesManual[s.id] || 1;
     return x;
   });
+  return applyBom(base, BOM);
 }
 
 /* demand slider: log scale 500 .. 60,000 */
@@ -665,7 +883,7 @@ const DMIN=500, DMAX=60000;
 const toSlider = d => Math.round(1000*Math.log(d/DMIN)/Math.log(DMAX/DMIN));
 const fromSlider = v => { const d = DMIN*Math.pow(DMAX/DMIN, v/1000); const step = d<2000?100: d<20000?500:1000; return Math.round(d/step)*step; };
 
-const globalsMap = {"g-labor":"laborRate","g-days":"days","g-umax":"uMax","g-prem":"shiftPremium","g-bomexp":"bomExp","g-amort":"amortMonths","g-margin":"cmMargin","g-chg":"cmChangeover","g-own":"ownOverhead","g-depr":"deprMonths","g-freight":"freightPct","g-target":"target"};
+const globalsMap = {"g-labor":"laborRate","g-days":"days","g-umax":"uMax","g-prem":"shiftPremium","g-bomexp":"bomExp","g-amort":"amortMonths","g-margin":"cmMargin","g-chg":"cmChangeover","g-own":"ownOverhead","g-depr":"deprMonths","g-target":"target"};
 
 function syncControls(){
   $("demand").value = toSlider(G.demand);
@@ -696,6 +914,7 @@ function buildTable(){
       inp.setAttribute("aria-label", `${s.name}: ${k}`);
       inp.value = s[k];
       if(k==="m") inp.disabled = G.auto;
+      if(k==="mat"){ inp.disabled = true; inp.title = "Set part prices in the landed cost table"; }
       inp.addEventListener("change", ()=>onCell(s.id,k,parseFloat(inp.value)));
       td.appendChild(inp);
     }
@@ -730,7 +949,7 @@ function render(){
   for(const r of P.rows){
     const mIn = $(`in-${r.id}-m`); if(mIn){ mIn.disabled=G.auto; if(G.auto || document.activeElement!==mIn) mIn.value=r.m; }
     if(G.auto) machinesManual[r.id]=r.m;
-    for(const [k] of COLS){ if(k==="m") continue; const el=$(`in-${r.id}-${k}`); if(el && document.activeElement!==el) el.value = r.s[k]; }
+    for(const [k] of COLS){ if(k==="m") continue; const el=$(`in-${r.id}-${k}`); if(el && document.activeElement!==el) el.value = k==="mat" ? +r.s[k].toFixed(2) : r.s[k]; }
     $(`out-${r.id}-load`).textContent = fmtInt(r.load*P.f);
     const u = r.u;
     $(`out-${r.id}-util`).innerHTML = `${pct(Math.min(u,9.99))}<div class="ubar"><span class="${u>G.uMax+1e-9?'hot':''}" style="width:${Math.min(100,u*100)}%"></span></div>`;
@@ -751,8 +970,181 @@ function render(){
   k.push({k:G.mode==="cm"?"Tooling to buy":"Equipment + tooling", v:fmtK$(G.mode==="cm"?P.totals.toolTotal:P.totals.capex+P.totals.toolTotal), s:`${fmtInt(P.totals.ops*G.shifts)} operators across ${G.shifts} shift${G.shifts>1?"s":""}`});
   $("kpis").innerHTML = k.map(x=>`<div class="kpi${x.alert?" alert":""}"><span class="k">${esc(x.k)}<span class="est">est.</span></span><span class="v">${esc(x.v)}</span><span class="s">${esc(x.s)}</span></div>`).join("");
 
-  renderCost(P); renderScale(stations); renderChecks(P, stations);
+  renderCost(P); renderLanded(P); renderScale(stations); renderChecks(P, stations); renderFunding(stations);
   canvasLayout();
+}
+
+/* ---------- itemized landed cost ---------- */
+const BOM_GROUP_LABEL = {core:CORE+" parts", collar:"Lid collar parts (63‑400)", cage:"Drop‑in cage parts", kit:"Packaging"};
+function buildLanded(){
+  const tb = $("landed").tBodies[0]; tb.innerHTML = "";
+  let last = null;
+  for(const b of BOM){
+    if(b.group!==last){ const tr=tb.insertRow(); tr.className="grp"; const td=tr.insertCell(); td.colSpan=4; td.textContent=BOM_GROUP_LABEL[b.group]; last=b.group; }
+    const tr = tb.insertRow();
+    tr.insertCell().textContent = b.name;
+    const td = tr.insertCell(); td.className="n";
+    const inp = document.createElement("input"); inp.type="number"; inp.step="0.05"; inp.min="0"; inp.id="bom-"+b.id; inp.value=b.cost; inp.setAttribute("aria-label", b.name+" unit price");
+    inp.addEventListener("change", ()=>{ const v=parseFloat(inp.value); if(isFinite(v)&&v>=0){ b.cost=v; } update(true); });
+    td.appendChild(inp);
+    const o = tr.insertCell(); o.className="n"; o.id="bomk-"+b.id;
+    const d = tr.insertCell(); d.className="n muted"; d.textContent = b.dossier!=null ? fmt$(b.dossier) : "—";
+  }
+  const rows = [
+    ["grp","Making it · the dossier's $2.40 \"PCB, assembly, test\" = bare PCBs above + these rows"],
+    ["scrap","Parts lost to scrap (all stations)"],
+    ["labor","Direct labor"],
+    ["machine","Machine time (CM rate) or depreciation"],
+    ["tooling","Tooling amortization"],
+    ["overhead","Own-line overhead"],
+    ["margin","CM margin"],
+    ["grp","Landing it in the US"],
+    ["freight","Freight: sea, drayage, broker ($ per kit)", "freightKit", 0.05],
+    ["duty","Duty & tariff (share of customs value)", "dutyPct", 0.01],
+  ];
+  for(const [k,label,gk,step] of rows){
+    const tr = tb.insertRow();
+    if(k==="grp"){ tr.className="grp"; const td=tr.insertCell(); td.colSpan=4; td.textContent=label; continue; }
+    tr.insertCell().textContent = label;
+    const td = tr.insertCell(); td.className="n";
+    if(gk){ const inp=document.createElement("input"); inp.type="number"; inp.step=step; inp.min="0"; inp.id="lg-"+gk; inp.value=G[gk]; inp.setAttribute("aria-label",label);
+      inp.addEventListener("change",()=>{ const v=parseFloat(inp.value); if(isFinite(v)&&v>=0) G[gk]=v; update(true); }); td.appendChild(inp); }
+    else td.innerHTML = '<span class="muted">model</span>';
+    const o = tr.insertCell(); o.className="n"; o.id="lk-"+k;
+    const d = tr.insertCell(); d.className="n muted"; d.textContent = "—";
+  }
+}
+function renderLanded(P){
+  $("landed-bomf").textContent = P.bomF.toFixed(2);
+  for(const b of BOM){ const el=$("bomk-"+b.id); if(el) el.textContent = fmt$(b.cost*P.bomF); const i=$("bom-"+b.id); if(i && document.activeElement!==i) i.value=b.cost; }
+  for(const k of ["scrap","labor","machine","tooling","overhead","margin","freight","duty"]){ const el=$("lk-"+k); if(el) el.textContent = fmt$(P.perKit[k]||0); }
+  for(const gk of ["freightKit","dutyPct"]){ const i=$("lg-"+gk); if(i && document.activeElement!==i) i.value=G[gk]; }
+  $("landed-total").textContent = fmt$(P.landed)+" / kit";
+  $("landed").tFoot.innerHTML = `<tr><td>Landed Starter Kit, at ${fmtInt(G.demand)} kits / month</td><td></td><td class="n">${fmt$(P.landed)}</td><td class="n muted">≈ $26</td></tr>`;
+}
+
+/* ---------- funding ---------- */
+function buildFunding(){
+  document.querySelectorAll("[data-f]").forEach(el=>{ el.value = F[el.dataset.f]; });
+  const tb = $("onetime").tBodies[0]; tb.innerHTML="";
+  // line-derived rows (amounts filled at render)
+  const lt = lineTooling(PLAN);
+  const grpRow = t => { const tr=tb.insertRow(); tr.className="grp"; const td=tr.insertCell(); td.colSpan=4; td.textContent=t; };
+  const groups = [...new Set(["Tooling & fixtures", ...F.items.map(i=>i.group)])];
+  for(const gname of groups){
+    grpRow(gname);
+    if(gname==="Tooling & fixtures") for(const c of lt){
+      const tr=tb.insertRow(); tr.insertCell().innerHTML='<span class="muted">line</span>';
+      tr.insertCell().innerHTML = `${esc(c.name)}<div class="st-note">${esc(c.note)}</div>`;
+      const a=tr.insertCell(); a.className="n"; a.id="ot-"+c.id; const m=tr.insertCell(); m.className="n"; m.textContent=c.month;
+    }
+    for(const it of F.items.filter(i=>i.group===gname)){
+      const tr=tb.insertRow();
+      const c0=tr.insertCell(); const cb=document.createElement("input"); cb.type="checkbox"; cb.id="oton-"+it.id; cb.checked=it.on; cb.setAttribute("aria-label","Include "+it.name);
+      cb.addEventListener("change",()=>{ it.on=cb.checked; update(false); }); c0.appendChild(cb);
+      tr.insertCell().innerHTML = `${esc(it.name)}${it.note?`<div class="st-note">${esc(it.note)}</div>`:""}`;
+      const a=tr.insertCell(); a.className="n"; const ai=document.createElement("input"); ai.type="number"; ai.step="500"; ai.min="0"; ai.className="wide"; ai.id="ota-"+it.id; ai.value=it.amount; ai.setAttribute("aria-label",it.name+" estimate");
+      ai.addEventListener("change",()=>{ const v=parseFloat(ai.value); if(isFinite(v)&&v>=0) it.amount=v; update(false); }); a.appendChild(ai);
+      const m=tr.insertCell(); m.className="n"; const mi=document.createElement("input"); mi.type="number"; mi.step="1"; mi.min="-6"; mi.max="24"; mi.id="otm-"+it.id; mi.value=it.month; mi.setAttribute("aria-label",it.name+" month");
+      mi.addEventListener("change",()=>{ const v=parseInt(mi.value,10); if(isFinite(v)) it.month=Math.max(-6,Math.min(24,v)); update(false); }); m.appendChild(mi);
+    }
+  }
+  const mt = $("mistakes").tBodies[0]; mt.innerHTML="";
+  for(const it of F.mistakes){
+    const tr=mt.insertRow(); tr.insertCell().textContent=it.name;
+    const a=tr.insertCell(); a.className="n"; const ai=document.createElement("input"); ai.type="number"; ai.step="500"; ai.min="0"; ai.className="wide"; ai.id="mi-"+it.id; ai.value=it.amount; ai.setAttribute("aria-label",it.name);
+    ai.addEventListener("change",()=>{ const v=parseFloat(ai.value); if(isFinite(v)&&v>=0) it.amount=v; update(false); }); a.appendChild(ai);
+  }
+  for(const id of ["scrap","slip"]){ const tr=mt.insertRow(); tr.insertCell().id="mn-"+id; const a=tr.insertCell(); a.className="n"; a.id="mv-"+id; }
+  const st = $("stretch").tBodies[0]; st.innerHTML="";
+  const g0=st.insertRow(); g0.insertCell().innerHTML="<b>Funding goal</b>: Core, 63‑400 collar, drop‑in cage"; g0.insertCell().className="n"; const gp=g0.insertCell(); gp.className="n"; gp.id="sg-goal-p"; const gb=g0.insertCell(); gb.className="n"; gb.id="sg-goal-b";
+  for(const b of F.brands){
+    const tr=st.insertRow(); tr.insertCell().textContent=b.name;
+    const a=tr.insertCell(); a.className="n"; const ai=document.createElement("input"); ai.type="number"; ai.step="1000"; ai.min="0"; ai.className="wide"; ai.id="br-"+b.id; ai.value=b.amount; ai.setAttribute("aria-label",b.name+" tooling");
+    ai.addEventListener("change",()=>{ const v=parseFloat(ai.value); if(isFinite(v)&&v>=0) b.amount=v; update(false); }); a.appendChild(ai);
+    const p=tr.insertCell(); p.className="n"; p.id="sg-"+b.id+"-p"; const n=tr.insertCell(); n.className="n"; n.id="sg-"+b.id+"-b";
+  }
+}
+let FUND=null;
+function renderFunding(stations){
+  const c = F.contingency;
+  $("o-mix").textContent = pct(F.mix)+" at "+fmt$(F.founderPrice,0);
+  const goal = solveBackers(stations, G, F, c);
+  const be = solveBackers(stations, G, F, 0);
+  const a59 = solveBackers(stations, G, {...F, mix:1}, c);
+  const a69 = solveBackers(stations, G, {...F, mix:0}, c);
+  FUND = {goal, be, a59, a69};
+  const kp = [];
+  if(!goal){
+    $("fund-kpis").innerHTML = `<div class="kpi alert"><span class="k">Funding goal</span><span class="v">Not reachable</span><span class="s">At these prices each backer costs more than they pledge after fees, ads and the mistakes budget. Raise the price, charge shipping, or cut unit cost.</span></div>`;
+    for(const id of ["raise","mistakes","stretch"]) {}
+    return;
+  }
+  const tl = cashTimeline(F, goal);
+  const named = namedMistakes(F, goal), namedSum = named.reduce((a,x)=>a+x.amount,0);
+  const perBacker = goal.avg*(1-F.platform-F.processing-F.ads) - ((1+F.spare)*goal.unit + F.fulfil + F.mailer - F.shipCharge)*(1+c);
+  kp.push({k:"Funding goal", v:fmtK$(goal.pledges), s:`gross pledges, incl. a ${pct(c)} mistakes budget`});
+  kp.push({k:"Preorders needed", v:fmtInt(goal.n), s:`${pct(F.mix)} at ${fmt$(F.founderPrice,0)}, rest at ${fmt$(F.regularPrice,0)} · avg ${fmt$(goal.avg)}`});
+  kp.push({k:`All at ${fmt$(F.founderPrice,0)} / all at ${fmt$(F.regularPrice,0)}`, v:`${a59?fmtInt(a59.n):"—"} / ${a69?fmtInt(a69.n):"—"}`, s:"backers needed at a single price"});
+  kp.push({k:"Break-even backers", v:be?fmtInt(be.n):"—", s:be?`${fmtK$(be.pledges)} if no mistakes happen`:"not reachable"});
+  kp.push({k:"Mistakes budget", v:fmtK$(goal.cont), s:`named mistakes total ${fmtK$(namedSum)}`, alert:namedSum>goal.cont});
+  kp.push({k:"Kept per backer", v:fmt$(perBacker), s:"after fees, ads, unit, shipping, mistakes", alert:perBacker<5});
+  kp.push({k:"Founder cash before payout", v:fmtK$(tl.founderCash), s:"spent before the campaign pays out"});
+  kp.push({k:"First run", v:fmtInt(goal.run)+" kits", s:`${fmt$(goal.unit)} each landed · ${goal.prodMonths} month${goal.prodMonths>1?"s":""} at ${fmtInt(Math.min(goal.run,F.lineRate))}/mo`});
+  $("fund-kpis").innerHTML = kp.map(x=>`<div class="kpi${x.alert?" alert":""}"><span class="k">${esc(x.k)}<span class="est">est.</span></span><span class="v">${esc(x.v)}</span><span class="s">${esc(x.s)}</span></div>`).join("");
+
+  // where the raise goes
+  const grp = {}; for(const i of goal.items) grp[i.group]=(grp[i.group]||0)+i.amount;
+  const rows = [...Object.entries(grp),
+    [`First production run: ${fmtInt(goal.run)} kits × ${fmt$(goal.unit)} landed`, goal.inventory],
+    [`Backer fulfillment and postage: ${fmtInt(goal.n)} × ${fmt$(F.fulfil+F.mailer-F.shipCharge)}`, goal.fulfil],
+    [`Platform and payment fees (${pct(F.platform+F.processing,1)})`, goal.fees],
+    [`Campaign ads (${pct(F.ads)} of pledges)`, goal.ads],
+    [`Mistakes budget (${pct(c)} of build costs)`, goal.cont]];
+  $("raise").tBodies[0].innerHTML = rows.map(([n,v])=>`<tr><td>${esc(n)}</td><td class="n">${fmtK$(v)}</td><td class="n">${pct(v/goal.pledges)}</td></tr>`).join("");
+  $("raise").tFoot.innerHTML = `<tr><td>Funding goal (gross pledges)</td><td class="n">${fmtK$(goal.total)}</td><td class="n">100%</td></tr>`;
+
+  // one-time line-derived amounts
+  for(const cI of goal.comp){ const el=$("ot-"+cI.id); if(el) el.textContent = fmtInt(cI.amount); }
+  for(const it of F.items){ const a=$("ota-"+it.id); if(a && document.activeElement!==a) a.value=it.amount; const m=$("otm-"+it.id); if(m && document.activeElement!==m) m.value=it.month; const cb=$("oton-"+it.id); if(cb) cb.checked=it.on; }
+  $("onetime").tFoot.innerHTML = `<tr><td></td><td>Total one-time costs</td><td class="n">${fmtInt(goal.oneTime)}</td><td></td></tr>`;
+
+  // mistakes
+  for(const m of named.filter(x=>x.computed)){ $("mn-"+m.id).textContent = m.name; $("mv-"+m.id).textContent = fmtInt(m.amount); }
+  for(const m of F.mistakes){ const a=$("mi-"+m.id); if(a && document.activeElement!==a) a.value=m.amount; }
+  $("mistakes").tFoot.innerHTML = `<tr><td>Named mistakes</td><td class="n">${fmtInt(namedSum)}</td></tr><tr><td>Mistakes budget in the goal</td><td class="n">${fmtInt(goal.cont)}</td></tr>`;
+  const covered = goal.cont >= namedSum;
+  $("mist-pill").innerHTML = `<span class="pill ${covered?"ok":"err"}">${covered?"covered":"short "+fmtK$(namedSum-goal.cont)}</span>`;
+  $("mist-note").textContent = covered
+    ? `The ${pct(c)} budget covers every named mistake with ${fmtK$(goal.cont-namedSum)} left for the ones nobody has thought of yet.`
+    : `The named mistakes cost more than the ${pct(c)} budget. Raise the contingency or cut risk before launch.`;
+
+  // stretch
+  $("sg-goal-p").textContent = fmtK$(goal.pledges); $("sg-goal-b").textContent = fmtInt(goal.n);
+  for(const sgl of stretchGoals(F, goal, c)){ $("sg-"+sgl.id+"-p").textContent = isFinite(sgl.pledges)?fmtK$(sgl.pledges):"—"; $("sg-"+sgl.id+"-b").textContent = isFinite(sgl.backers)?fmtInt(sgl.backers):"—"; const a=$("br-"+sgl.id); if(a && document.activeElement!==a) a.value=sgl.amount; }
+
+  drawCash(tl);
+}
+function drawCash(tl){
+  const svg = $("cash"), W2=640, H2=260, L=56, R=10, T=14, B=40;
+  const vals = tl.bal.map(b=>b.bal), mx = Math.max(0,...vals), mn = Math.min(0,...vals);
+  const span = (mx-mn)||1, y = v => T + (mx - v) / span * (H2-T-B);
+  const bw = (W2-L-R)/tl.bal.length;
+  const nice = x => { const p=Math.pow(10,Math.floor(Math.log10(Math.max(1,x)))); const f=x/p; return (f<=1?1:f<=2?2:f<=5?5:10)*p; };
+  const step = nice(span/4);
+  let g = "";
+  for(let v=Math.ceil(mn/step)*step; v<=mx+1; v+=step){ g += `<line x1="${L}" x2="${W2-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="10" font-family="IBM Plex Mono, monospace" fill="var(--muted)">${fmtK$(v<0?-v:v).replace("$",v<0?"−$":"$")}</text>`; }
+  tl.bal.forEach((b,i)=>{
+    const x = L + i*bw + 2, top = Math.min(y(b.bal), y(0)), h = Math.max(1, Math.abs(y(b.bal)-y(0)));
+    g += `<rect x="${x}" y="${top}" width="${Math.max(2,bw-4)}" height="${h}" rx="2" fill="${b.bal<0?"var(--err)":"var(--uv)"}"><title>Month ${b.m}: balance ${fmtK$(b.bal)}</title></rect>`;
+    const lab = b.m===0 ? "close" : b.m===tl.D0 ? "ship" : (b.m<0 ? String(b.m) : (b.m%2===0 || tl.bal.length<14) ? "+"+b.m : "");
+    if(lab) g += `<text x="${x+(bw-4)/2}" y="${H2-B+16}" text-anchor="middle" font-size="10" font-family="IBM Plex Mono, monospace" fill="var(--muted)">${lab}</text>`;
+  });
+  g += `<line x1="${L}" x2="${W2-R}" y1="${y(0)}" y2="${y(0)}" stroke="var(--ink)" stroke-width="1"/>`;
+  g += `<text x="${L}" y="${H2-6}" font-size="10" font-family="IBM Plex Mono, monospace" fill="var(--muted)">months from campaign close</text>`;
+  svg.innerHTML = g;
+  $("cash-note").textContent = `low point ${fmtK$(Math.max(0,tl.low))} at month ${tl.lowM}`;
+  $("cash-text").textContent = `The payout (${fmtK$(tl.payout)} after fees) lands at close. Tooling, certification and engineering come first; the CM takes a 40% deposit three months before the first kits ship and the balance as each batch ships. First kits reach backers in month ${tl.D0}, the last in month ${tl.D}. Before the payout, the founders front ${fmtK$(tl.founderCash)}: prototypes, video, patent search and pre-launch ads.`;
 }
 
 const COST_PARTS = [
@@ -763,7 +1155,8 @@ const COST_PARTS = [
   ["tooling","Tooling amortization","--warn"],
   ["overhead","Own-line overhead","--muted"],
   ["margin","CM margin","--line"],
-  ["freight","Freight, duty & landing","--ink"],
+  ["duty","Duty & tariff","--ink"],
+  ["freight","Freight to US warehouse","--halo"],
 ];
 function renderCost(P){
   const tot = P.landed;
@@ -979,7 +1372,9 @@ $("mode-cm").addEventListener("click",()=>setMode("cm"));
 $("mode-own").addEventListener("click",()=>setMode("own"));
 $("play").addEventListener("click",()=>{ playing=!playing; $("play").textContent=playing?"Pause":"Play"; $("play").setAttribute("aria-pressed",playing); });
 $("restart").addEventListener("click",()=>restartSim());
-$("reset").addEventListener("click",()=>{ G={...GLOBAL_DEFAULTS}; ST=cloneStations(); machinesManual={}; sealEdits={laser:{},us:{}}; syncControls(); buildTable(); update(true); });
+document.querySelectorAll("[data-f]").forEach(el=>el.addEventListener(el.type==="range"?"input":"change",()=>{ const v=parseFloat(el.value); if(isFinite(v)&&v>=0) F[el.dataset.f]=v; el.value=F[el.dataset.f]; update(false); }));
+function rebuildAll(){ syncControls(); buildTable(); render(); buildLanded(); buildFunding(); update(true); }
+$("reset").addEventListener("click",()=>{ G={...GLOBAL_DEFAULTS}; ST=cloneStations(); BOM=cloneBom(); F=cloneFund(); machinesManual={}; sealEdits={laser:{},us:{}}; rebuildAll(); });
 $("reset-st").addEventListener("click",()=>{ ST=cloneStations(); machinesManual={}; sealEdits={laser:{},us:{}}; buildTable(); update(true); });
 $("copy").addEventListener("click",()=>{
   const txt = JSON.stringify(scenario(), null, 1);
@@ -988,14 +1383,14 @@ $("copy").addEventListener("click",()=>{
 });
 $("paste-toggle").addEventListener("click",()=>{ $("paste-box").hidden=!$("paste-box").hidden; });
 $("paste-apply").addEventListener("click",()=>{
-  try{ const o=JSON.parse($("paste").value); if(!o.g||!o.st) throw 0; G={...GLOBAL_DEFAULTS, ...o.g}; ST=cloneStations(); mergeStations(o.st); machinesManual=o.m||{}; syncControls(); buildTable(); update(true); $("paste-msg").textContent="Scenario loaded."; }
+  try{ const o=JSON.parse($("paste").value); if(!o.g||!o.st) throw 0; loadScenario(o); rebuildAll(); $("paste-msg").textContent="Scenario loaded."; }
   catch(e){ $("paste-msg").textContent="That isn't a scenario from this page. Use Copy scenario to get the format."; }
 });
 const mq = matchMedia("(prefers-color-scheme: dark)"); mq.addEventListener && mq.addEventListener("change", readColors);
 new MutationObserver(readColors).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
 if(document.fonts) document.fonts.ready.then(()=>{});
 
-readColors(); syncControls(); buildTable(); render(); restartSim();
+readColors(); syncControls(); buildTable(); buildLanded(); PLAN = computePlan(effectiveStations(), G); buildFunding(); render(); restartSim();
 if(reduced){ playing=false; $("play").textContent="Play"; $("play").setAttribute("aria-pressed","false"); }
 draw();
 requestAnimationFrame(frame);
