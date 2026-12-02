@@ -1,0 +1,296 @@
+<title>Lumora Core RFQ</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a spec-sheet document. One narrow reading column, dense tables in their own scroll boxes, section codes like a drawing title block. Prints to A4/Letter. */
+:root{
+  --ink:#141A2B; --violet:#6A3DF0; --violet-soft:#EEE9FE;
+  --bg:#FBFBFD; --paper:#FFFFFF; --fg:#141A2B; --muted:#5A6075; --line:#DCDDE6; --warn:#9A5B00; --warn-bg:#FFF4E0;
+  --display:"Archivo","Helvetica Neue",Arial,sans-serif;
+  --body:"IBM Plex Sans","Helvetica Neue",Arial,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E1220; --paper:#151A2C; --fg:#E7E8F0; --muted:#A3A8BC; --line:#2A3048; --violet:#9C82FF; --violet-soft:#241D47; --ink:#E7E8F0; --warn:#F2B661; --warn-bg:#2E2412; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E1220; --paper:#151A2C; --fg:#E7E8F0; --muted:#A3A8BC; --line:#2A3048; --violet:#9C82FF; --violet-soft:#241D47; --ink:#E7E8F0; --warn:#F2B661; --warn-bg:#2E2412; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.6 var(--body);margin:0}
+.wrap{max-width:900px;margin:0 auto;padding-block:40px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--display);color:var(--ink);text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,5vw,44px);font-weight:800;letter-spacing:-.02em;line-height:1.05}
+h2{font-size:22px;font-weight:700;display:flex;gap:12px;align-items:baseline}
+h2 .code{font-family:var(--mono);font-size:12px;font-weight:500;color:var(--violet);letter-spacing:.06em}
+h3{font-size:15px;font-weight:700;margin-top:18px}
+p,li{max-width:68ch}
+a{color:var(--violet)}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--violet)}
+.titleblock{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:end;border-bottom:2px solid var(--ink);padding-bottom:20px}
+.titleblock .meta{font-family:var(--mono);font-size:12px;color:var(--muted);text-align:right;line-height:1.7}
+@media (max-width:640px){.titleblock{grid-template-columns:1fr}.titleblock .meta{text-align:left}}
+.lede{font-size:17px;margin-top:16px}
+.status{margin-top:20px;background:var(--warn-bg);border-left:4px solid var(--warn);padding:12px 16px;border-radius:2px}
+.status b{color:var(--warn)}
+section{margin-top:44px;display:flex;flex-direction:column;gap:12px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.cell{background:var(--paper);border:1px solid var(--line);padding:14px 16px;min-width:0}
+.cell h3{margin-top:0}
+.cell p{margin:6px 0 0;font-size:14px}
+.tbl{overflow-x:auto;border:1px solid var(--line);background:var(--paper)}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--mono);font-weight:500;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--bg)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;font-family:var(--mono);font-size:12.5px;white-space:nowrap}
+td.tgt{color:var(--violet);font-weight:500}
+tr.total td{font-weight:600;border-top:2px solid var(--ink);border-bottom:0}
+.sub{display:block;color:var(--muted);font-size:12.5px}
+.dims{font-family:var(--mono);font-size:12.5px}
+figure{margin:0;background:var(--paper);border:1px solid var(--line);padding:12px;overflow-x:auto}
+figure svg{display:block;width:100%;max-width:820px;height:auto;margin:0 auto}
+figcaption{font-size:12.5px;color:var(--muted);margin-top:6px}
+svg .stroke{stroke:var(--ink);fill:none;stroke-width:1.5}
+svg .steel{fill:var(--line);stroke:var(--ink);stroke-width:1.5}
+svg .quartz{fill:var(--violet-soft);stroke:var(--violet);stroke-width:1.5}
+svg .dim{stroke:var(--muted);stroke-width:1;fill:none}
+svg text{fill:var(--fg);font-family:var(--mono);font-size:12px}
+svg .acc{fill:var(--violet)}
+ol.q{columns:2;column-gap:32px;padding-left:22px;font-size:14px}
+ol.q li{break-inside:avoid;margin-bottom:6px}
+@media (max-width:700px){ol.q{columns:1}}
+.note{font-size:13px;color:var(--muted)}
+.nda{background:var(--violet-soft);border:1px solid var(--violet);padding:16px 18px}
+.nda h2{font-size:18px}
+footer{margin-top:48px;border-top:1px solid var(--line);padding-top:12px;font-size:12.5px;color:var(--muted)}
+@media print{
+  @page{size:auto;margin:14mm}
+  body{background:#fff;color:#141A2B;font-size:11pt}
+  .wrap{max-width:none;padding:0}
+  section{break-inside:auto;margin-top:22px}
+  h2{break-after:avoid}
+  .tbl,figure,.cell{break-inside:avoid}
+  .tbl{overflow:visible}
+  a{color:#141A2B}
+}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="titleblock">
+    <div>
+      <div class="eyebrow">Request for quotation · open-source hardware</div>
+      <h1>Lumora Core<br>Starter Kit RFQ</h1>
+    </div>
+    <div class="meta">REV A · 2026-12-02<br>DOC LUM-RFQ-001<br>github.com/wyldstalyn/lumora-hardware</div>
+  </div>
+  <p class="lede">A sealed UV-C puck, Ø44 × 16 mm, that cleans the reusable water bottle people already own. It clicks into a molded lid collar made for a bottle family, or sits face-up in a weighted cage at the bottom of any wide-mouth bottle. We're asking for quotes on the Core, the 63-400 collar, the drop-in cage, the optional dock, and the boxed Starter Kit.</p>
+  <div class="status"><b>Where we are:</b> concept stage. No money has been raised. Nothing has been tested, and no supplier has been chosen. Lumora is a <b>crowdfunded, open-source build</b>: preorders pay for tooling and the first run. Retail is <b>$79</b>, or <b>$59 for the first 2,000 founders</b>, plus about $10 shipping. "Lumora" is a working name.</div>
+</header>
+
+<section id="brief">
+  <h2><span class="code">01</span>Product brief</h2>
+  <div class="cols">
+    <div class="cell"><h3>Core</h3><p>Sealed module. 2 × ~275 nm UV-C LEDs behind a JGS1 quartz window on each face, nRF52-class BLE, LED driver, UV-C photodiode that verifies each cycle, hall-sensor lid interlock, water sensing, IMU, ~400 mAh Li-ion, Qi receiver. No port. IP68 target.</p></div>
+    <div class="cell"><h3>63-400 collar</h3><p>Injection-molded screw cap for 63-400 wide-mouth necks. The Core drops into a pocket and treats the bottle through a Ø24 aperture. Magnet for the interlock. Stanley, Owala, Hydro Flask and Yeti collars follow.</p></div>
+    <div class="cell"><h3>Drop-in cage</h3><p>Weighted molded cage with a Ø30 × 4 stainless insert that holds the Core face-up at the bottom of a bottle.</p></div>
+    <div class="cell"><h3>Dock (optional)</h3><p>Qi pad with a locating recess and USB-C. Any Qi pad also works, so the dock isn't in the kit.</p></div>
+  </div>
+  <p><b>What we want from you:</b> price at 2k / 10k / 50k per month; tooling, NRE and fixtures listed separately and owned by us; DFM feedback, especially on sealing and the RF/Qi path through the shell; and lead times to first articles and to mass production.</p>
+</section>
+
+<section id="spec">
+  <h2><span class="code">02</span>Engineering spec</h2>
+  <figure>
+    <svg viewBox="0 0 820 250" role="img" aria-label="Side sections of the Core seated in the 63-400 collar, and the Core in the drop-in cage, with key dimensions">
+      <!-- Collar section, scale 3 px/mm. Collar outer Ø72 -> 216 px; height 33.4 -> 100 px -->
+      <g transform="translate(40,40)">
+        <path class="steel" style="fill:var(--paper)" d="M0,0 H216 V100 H0 Z"/>
+        <rect x="41" y="0" width="134" height="45" class="steel" style="fill:var(--bg)"/>
+        <rect x="72" y="45" width="72" height="8" class="steel" style="fill:var(--bg)"/>
+        <rect x="4" y="53" width="208" height="47" class="steel" style="fill:var(--bg)"/>
+        <!-- Core seated (Ø44 x16 => 132 x 48) sitting 3 px proud -->
+        <rect x="42" y="-3" width="132" height="48" rx="9" class="steel"/>
+        <rect x="75" y="-3" width="66" height="3" class="quartz"/>
+        <rect x="75" y="42" width="66" height="3" class="quartz"/>
+        <text x="108" y="-14" text-anchor="middle">Core Ø44 × 16</text>
+        <text x="108" y="80" text-anchor="middle">63-400 neck · 6 TPI</text>
+        <path class="dim" d="M0,118 H216 M0,112 V124 M216,112 V124"/>
+        <text x="108" y="138" text-anchor="middle">collar Ø72 · H 33.4</text>
+        <text x="108" y="156" text-anchor="middle" class="acc">UV aperture Ø24 · pocket Ø44.6 × 15</text>
+      </g>
+      <!-- Cage section: base Ø52 -> 156 px, height 21.8 -> 65 px -->
+      <g transform="translate(330,75)">
+        <rect x="0" y="53" width="156" height="12" class="steel" style="fill:var(--paper)"/>
+        <rect x="3" y="0" width="8" height="56" class="steel" style="fill:var(--paper)"/>
+        <rect x="145" y="0" width="8" height="56" class="steel" style="fill:var(--paper)"/>
+        <rect x="0" y="0" width="17" height="6" class="steel" style="fill:var(--paper)"/>
+        <rect x="139" y="0" width="17" height="6" class="steel" style="fill:var(--paper)"/>
+        <rect x="12" y="8" width="132" height="48" rx="9" class="steel"/>
+        <rect x="45" y="8" width="66" height="3" class="quartz"/>
+        <rect x="33" y="58" width="90" height="6" class="acc" opacity=".35"/>
+        <path class="dim" d="M0,83 H156 M0,77 V89 M156,77 V89"/>
+        <text x="78" y="103" text-anchor="middle">cage Ø52 · H ~21.8</text>
+        <text x="78" y="121" text-anchor="middle" class="acc">steel weight Ø30 × 4</text>
+      </g>
+      <!-- Dock: Ø80 x 8 -> 240 x 24 -->
+      <g transform="translate(540,110)">
+        <rect x="0" y="0" width="240" height="24" rx="6" class="steel" style="fill:var(--paper)"/>
+        <rect x="52" y="0" width="137" height="5" class="steel" style="fill:var(--bg)"/>
+        <path class="dim" d="M0,48 H240 M0,42 V54 M240,42 V54"/>
+        <text x="120" y="68" text-anchor="middle">dock Ø80 × 8 · recess Ø45.6 × 1.6</text>
+        <text x="120" y="86" text-anchor="middle">USB-C · Qi BPP Tx (optional)</text>
+      </g>
+    </svg>
+    <figcaption>Concept sections at roughly 3 px/mm, from <span class="dims">cad/src/generate_stl.py</span>. Violet marks the quartz windows. These are concept dimensions for quoting, and your DFM will change them.</figcaption>
+  </figure>
+
+  <div class="tbl"><table>
+    <thead><tr><th>Part</th><th>Key dimensions (mm)</th><th>Material / requirement</th></tr></thead>
+    <tbody>
+      <tr><td><b>Core</b></td><td class="dims">Ø44.0 × 16.0, R3 edges; window recess Ø22 × 0.8 each face; 0.3 radial clearance in docks</td><td>316/316L deep-drawn halves, passivated. 2 × JGS1 Ø20–22 × 1.0, ≥85% T at 275 nm. UV-C-stable window seal. Laser weld or gasket seal (your recommendation).</td></tr>
+      <tr><td><b>Electronics</b></td><td class="dims">4 × 3535 UV-C LED, 275 ± 5 nm</td><td>Optical power per face TBD from dose test (design range 10–80 mW). nRF52-class BLE (pre-certified module preferred). CC LED driver. UV-C photodiode. Hall + IMU interlock. ~400 mAh Li-ion + PCM. Qi BPP Rx with ferrite.</td></tr>
+      <tr><td><b>Core performance</b></td><td class="dims">IP68 1.5 m / 30 min; drop 1.2 m × 26</td><td>Fires only with collar magnet + correct orientation, or water on the active face. Hardware fail-safe + watchdog. Case ≤45 °C. ≥2 weeks at 6 cycles/day (TBD).</td></tr>
+      <tr><td><b>63-400 collar</b></td><td class="dims">Bore Ø64.2; OD Ø72 + 36 ribs; skirt 16; floor 2.4; pocket Ø44.6 × 15; aperture Ø24; H 33.4; thread depth 1.5, pitch 4.233</td><td>UV-stabilized PP (or PPSU/Tritan), food contact. 6 × 2 magnet in pocket floor. Silicone neck gasket. Internal thread needs an unscrewing or collapsible-core mold, ~4 cavities.</td></tr>
+      <tr><td><b>Drop-in cage</b></td><td class="dims">Base Ø52 × 4; seat Ø44.6; 6 ribs 2.6 × 4 × 17; lip Ø41.4–52 × 2 at z 19.8</td><td>Same resin family, food contact, UV-C stable. Ø30 × 4 stainless 304/316 weight pressed in.</td></tr>
+      <tr><td><b>Dock (opt.)</b></td><td class="dims">Ø80 × 8, R2; recess Ø45.6 × 1.6; USB-C boss 8 × 10 × 3</td><td>PC/ABS. Qi BPP 5 W Tx with FOD. Off-the-shelf Tx module OK.</td></tr>
+      <tr><td><b>Packaging</b></td><td class="dims">Case pack 24</td><td>Printed folding carton + pulp insert, UV-C safety card, ISTA 3A, UN3481 marks.</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Open issues we want your view on</h3>
+  <ol>
+    <li><b>RF and Qi through metal.</b> A closed stainless shell blocks Bluetooth and Qi. We expect a non-metal face (glass, zirconia, PPSU/PC) or a polymer body with a steel trim ring. What do you recommend, and what does it cost?</li>
+    <li><b>Water sensing</b> that works with the chosen seal.</li>
+    <li><b>Laser-weld heat</b> near the Li-ion cell: fixture and thermal study.</li>
+    <li><b>LED tier:</b> please quote two power classes. We'll share dose data from works-like units.</li>
+  </ol>
+</section>
+
+<section id="bom">
+  <h2><span class="code">03</span>Bill of materials and target prices</h2>
+  <p class="note">USD per Starter Kit. "Sim" is our open simulator's current assumption. "Target" is what we'd expect from a competitive quote based on public listings. These are not quotes.</p>
+  <div class="tbl"><table>
+    <thead><tr><th class="num">#</th><th>Assembly</th><th>Part</th><th class="num">Qty</th><th class="num">Sim @10k</th><th class="num">Target @10k</th><th class="num">Target @50k</th></tr></thead>
+    <tbody>
+<tr><td class="num">1</td><td>Core</td><td><b>UV-C LED 275 nm 3535</b><span class="sub">270-280 nm peak; optical power per LED TBD (5-40 mW); name brand + part no.</span></td><td class="num">4</td><td class="num">1.20</td><td class="num tgt">1.20-3.50</td><td class="num">1.00-3.00</td></tr>
+<tr><td class="num">2</td><td>Core</td><td><b>BLE MCU</b><span class="sub">nRF52805/52810/52832 or equivalent; pre-certified module preferred</span></td><td class="num">1</td><td class="num">(in 2.20)</td><td class="num tgt">3.00-3.80</td><td class="num">2.70-3.40</td></tr>
+<tr><td class="num">3</td><td>Core</td><td><b>LED driver + charger + LDO</b><span class="sub">Constant-current UV driver; Li-ion charger; regulator</span></td><td class="num">1</td><td class="num">(in 2.20)</td><td class="num tgt">0.60</td><td class="num">0.50</td></tr>
+<tr><td class="num">4</td><td>Core</td><td><b>Li-ion cell + PCM</b><span class="sub">~400 mAh, 3.7 V, protection circuit, UN38.3 + IEC 62133-2</span></td><td class="num">1</td><td class="num">1.80</td><td class="num tgt">1.80-2.50</td><td class="num">1.60-2.20</td></tr>
+<tr><td class="num">5</td><td>Core</td><td><b>Qi receiver IC + coil + ferrite</b><span class="sub">BPP Rx, coil sized to the Core face, ferrite shield</span></td><td class="num">1</td><td class="num">1.60</td><td class="num tgt">1.80-2.20</td><td class="num">1.60-2.00</td></tr>
+<tr><td class="num">6</td><td>Core</td><td><b>JGS1 quartz window</b><span class="sub">~Ø20-22 x 1.0, 2-side polished, &gt;=85% T at 275 nm</span></td><td class="num">2</td><td class="num">0.70</td><td class="num tgt">0.60-1.00</td><td class="num">0.50-0.80</td></tr>
+<tr><td class="num">7</td><td>Core</td><td><b>Window seal / UV-stable adhesive</b><span class="sub">Survives 275 nm; food contact</span></td><td class="num">2</td><td class="num">—</td><td class="num tgt">0.15</td><td class="num">0.12</td></tr>
+<tr><td class="num">8</td><td>Core</td><td><b>UV-C photodiode</b><span class="sub">SiC or AlGaN, 250-290 nm response</span></td><td class="num">1</td><td class="num">(in 1.10)</td><td class="num tgt">0.80-1.80</td><td class="num">0.70-1.50</td></tr>
+<tr><td class="num">9</td><td>Core</td><td><b>Hall sensor + IMU + water-sense parts</b><span class="sub">Low-power hall; 6-axis IMU</span></td><td class="num">1</td><td class="num">(in 1.10)</td><td class="num tgt">0.70-1.00</td><td class="num">0.60-0.90</td></tr>
+<tr><td class="num">10</td><td>Core</td><td><b>Stainless shell halves</b><span class="sub">316/316L deep-drawn, passivated, polished</span></td><td class="num">1</td><td class="num">(in 2.20)</td><td class="num tgt">2.00-3.00</td><td class="num">1.80-2.60</td></tr>
+<tr><td class="num">11</td><td>Core</td><td><b>RF/Qi-transparent face</b><span class="sub">Glass/zirconia/PPSU — see spec open issue 1</span></td><td class="num">1</td><td class="num">—</td><td class="num tgt">0.80-1.50</td><td class="num">0.70-1.20</td></tr>
+<tr><td class="num">12</td><td>Core</td><td><b>Shell seal / gasket</b><span class="sub">Food-grade silicone</span></td><td class="num">1</td><td class="num">(in 2.20)</td><td class="num tgt">0.20</td><td class="num">0.15</td></tr>
+<tr><td class="num">13</td><td>Core</td><td><b>PCBs (main + 2 face boards or rigid-flex)</b><span class="sub">FR-4 4-layer main; LED boards on MCPCB if needed</span></td><td class="num">1</td><td class="num">0.60</td><td class="num tgt">0.60-1.80</td><td class="num">0.50-1.50</td></tr>
+<tr><td class="num">14</td><td>Core</td><td><b>Small parts (flex</b><span class="sub"> connector</span></td><td class="num"> labels)</td><td class="num">1</td><td class="num tgt">CM</td><td class="num">—</td></tr>
+<tr><td class="num">15</td><td>Collar 63-400</td><td><b>Collar body</b><span class="sub">UV-stabilized PP ~22 g, food contact</span></td><td class="num">1</td><td class="num">0.38</td><td class="num tgt">0.40</td><td class="num">0.36</td></tr>
+<tr><td class="num">16</td><td>Collar 63-400</td><td><b>Magnet 6x2 + neck gasket</b><span class="sub">N42-N52 coated; food-grade silicone</span></td><td class="num">1</td><td class="num">0.32</td><td class="num tgt">0.30</td><td class="num">0.27</td></tr>
+<tr><td class="num">17</td><td>Cage</td><td><b>Cage body</b><span class="sub">UV-stabilized PP ~14 g, food contact</span></td><td class="num">1</td><td class="num">0.22</td><td class="num tgt">0.25</td><td class="num">0.22</td></tr>
+<tr><td class="num">18</td><td>Cage</td><td><b>Weight insert</b><span class="sub">Stainless 304/316 Ø30 x 4</span></td><td class="num">1</td><td class="num">0.40</td><td class="num tgt">0.40</td><td class="num">0.36</td></tr>
+<tr><td class="num">19</td><td>Kit</td><td><b>Retail box + insert + card</b><span class="sub">Printed folding carton, pulp insert</span></td><td class="num">1</td><td class="num">1.00</td><td class="num tgt">1.00</td><td class="num">0.85</td></tr>
+<tr><td class="num">20</td><td>Dock (optional)</td><td><b>Qi pad</b><span class="sub">5 W BPP Tx module, USB-C, PC/ABS Ø80 x 8</span></td><td class="num">0</td><td class="num">—</td><td class="num tgt">3.50-5.00</td><td class="num">3.00-4.20</td></tr>
+<tr class="total"><td colspan="4">TOTAL materials per kit (excl. dock)</td><td class="num">18.02</td><td class="num">~21.5 (low) to ~37.6 (high)</td><td class="num">~18.6 to ~32.3</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="volumes">
+  <h2><span class="code">04</span>Volumes</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Phase</th><th class="num">Quantity</th><th>Timing if the campaign funds</th></tr></thead>
+    <tbody>
+      <tr><td>EVT, soft tooling</td><td class="num">~50 Cores</td><td>Campaign close + 2 months</td></tr>
+      <tr><td>DVT / PVT, production tooling</td><td class="num">~200 kits</td><td>+ 4 months; certification and reliability units</td></tr>
+      <tr><td><b>Founder run</b></td><td class="num">~2,000 kits</td><td>+ 6–8 months; ~2,100 with spares; semi-manual line OK</td></tr>
+      <tr><td>Ramp</td><td class="num">10,000 / month</td><td>After the founder run, demand-gated</td></tr>
+      <tr><td>Scale</td><td class="num">up to 50,000 / month</td><td>Demand-gated</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Crowdfunding isn't money in hand. Purchase orders are issued only after the campaign funds. Quote unit price at 2k one-off, 10k/month and 50k/month, with MOQs per part.</p>
+</section>
+
+<section id="certs">
+  <h2><span class="code">05</span>Testing and certification each supplier provides or supports</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Item</th><th>Who</th><th>What we need</th></tr></thead>
+    <tbody>
+      <tr><td>UN38.3</td><td>Cell supplier</td><td>Test summary for the exact cell + PCM, and the SDS</td></tr>
+      <tr><td>IEC 62133-2</td><td>Cell supplier</td><td>Certificate or CB report</td></tr>
+      <tr><td>IEC 62471 photobiological safety</td><td>Lumora + lab; CM builds units</td><td>Risk group for the finished Core in each mode</td></tr>
+      <tr><td>FCC Part 15 + ISED, Bluetooth SIG</td><td>Lumora + lab; module maker</td><td>Module FCC ID and integration guide; RF test in the final enclosure</td></tr>
+      <tr><td>IP68 type test</td><td>Lab; CM supplies DVT units</td><td>1.5 m, 30 min, correlated to the in-line leak test</td></tr>
+      <tr><td>Food contact</td><td>Material suppliers + CM</td><td>FDA 21 CFR / LFGB for the shell, seals, window seal and resins</td></tr>
+      <tr><td>IEC 62368-1</td><td>Lab; CM supports</td><td>Critical-component list, construction review</td></tr>
+      <tr><td><b>EPA establishment number</b></td><td><b>Producing factory</b></td><td>Required. The Core is a pesticidal device under US EPA rules.</td></tr>
+      <tr><td>RoHS / REACH / Prop 65</td><td>All suppliers</td><td>Material declarations</td></tr>
+      <tr><td>Reliability (DVT)</td><td>CM</td><td>Drop, dishwasher, thermal cycle, salt spray, UV-C aging, battery cycle life</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="quality">
+  <h2><span class="code">06</span>Quality requirements</h2>
+  <div class="cols">
+    <div class="cell"><h3>IP68 leak test, 100%</h3><p>Pressure decay or helium on every sealed Core, with the limit correlated to 1.5 m / 30 min immersion. Leak rate logged per serial. Weekly immersion audit: 5 Cores per 10k.</p></div>
+    <div class="cell"><h3>UV output calibration, 100%</h3><p>Fixed fixture with a NIST-traceable UV-C radiometer. Photodiode gain written to flash. Reject outside ±15% of nominal per face. Logged per serial.</p></div>
+    <div class="cell"><h3>Burn-in</h3><p>At least 30 min of charge + UV cycling on 100% of units, plus 4 h on a 5% lot sample (4 h on 100% for the founder run). Re-measure output: more than 10% drift means reject and find the root cause.</p></div>
+    <div class="cell"><h3>Incoming and outgoing</h3><p>IQC on LED bins, cell OCV/IR and quartz transmission. Functional test of BLE and Qi through the finished shell and the interlock. Pre-shipment AQL (ISO 2859-1, level II, 0 / 1.0 / 2.5). Per-unit traceability CSV with every lot.</p></div>
+  </div>
+  <p class="note">FAI with CPK on the thread, pocket and shell OD. No change to LEDs, cell, quartz, seal or sealing process without written approval. Target first-pass yield ≥94% at mass production. Weekly yield and top-5 defect Pareto. Golden samples signed by both sides.</p>
+</section>
+
+<section id="questions">
+  <h2><span class="code">07</span>Questions for every supplier</h2>
+  <ol class="q">
+    <li>Legal name, factory addresses, headcount, ISO 9001 status.</li>
+    <li>Three customers with similar sealed, battery or UV-C products we can contact.</li>
+    <li>Do you hold an EPA establishment number, or will you register?</li>
+    <li>Which country does each step happen in? Can you do final assembly outside China?</li>
+    <li>Unit price per kit, and per Core, collar and cage, at 2k, 10k/month and 50k/month, EXW and FOB.</li>
+    <li>Breakdown: materials, markup %, labor and overhead, test, packaging, profit %.</li>
+    <li>Tooling and NRE by part: mold type, steel, cavities, shot life, lead time. Confirm we own it.</li>
+    <li>Fixture and test-equipment costs and who owns them.</li>
+    <li>Payment terms, quote validity, currency, part-price adjustment clause.</li>
+    <li>How would you get BLE and Qi through the shell? Cost?</li>
+    <li>Laser weld or gasket? Expected leak yield? How do you protect the cell?</li>
+    <li>Which UV-C LED (brand, part number, mW at 275 nm, $/mW)? Two tiers?</li>
+    <li>Window seal that survives 275 nm, and your evidence.</li>
+    <li>Water-sensing method for a sealed shell.</li>
+    <li>63-400 internal thread: unscrewing, collapsible core or strip-off?</li>
+    <li>DFM changes that cut cost or raise yield.</li>
+    <li>100% leak testing in house? Equipment brand?</li>
+    <li>Per-unit UV calibration with a traceable radiometer?</li>
+    <li>Burn-in capacity and proposed time.</li>
+    <li>Expected yield and scrap at EVT, DVT, PVT and mass production.</li>
+    <li>Per-unit serial, MAC, lot and test data as CSV?</li>
+    <li>RMA and warranty terms for workmanship.</li>
+    <li>Which reports can you supply directly (UN38.3, 62133-2, RoHS, food contact, FCC module grant)?</li>
+    <li>Labs you use for 62471, 62368-1, FCC and IP68, with typical cost and lead time.</li>
+    <li>Weeks from PO to T1, EVT, the 2k run and 10k/month.</li>
+    <li>Monthly capacity without new capex. What do you need for 50k/month?</li>
+    <li>Component lead times you foresee (LEDs, cells, MCU).</li>
+    <li>Can you ship UN3481 by sea and air? DDP option?</li>
+  </ol>
+</section>
+
+<section id="scoring">
+  <h2><span class="code">08</span>How we'll compare quotes</h2>
+  <p class="note">Each criterion is scored 1–5 and weighted. Landed price includes the duty for your country of final assembly. As of December 2026 that's roughly 37.5% from China, 12.5% from Vietnam and 0% for USMCA-qualifying Mexico, to be confirmed with our broker.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Criterion</th><th class="num">Weight %</th><th>Scoring guide</th></tr></thead>
+    <tbody><tr><td>Unit price at 10k/month (landed after duty for their country)</td><td class="num">20</td><td>5 = &lt;= $30 landed kit; 3 = $30-38; 1 = &gt; $45</td></tr><tr><td>Unit price at 2k founder run</td><td class="num">8</td><td>5 = &lt;= $40; 3 = $40-55; 1 = &gt; $65</td></tr><tr><td>Tooling + NRE total (we own tooling)</td><td class="num">10</td><td>5 = &lt;= $80k; 3 = $80-130k; 1 = &gt; $180k</td></tr><tr><td>Duty exposure (country of final assembly)</td><td class="num">8</td><td>5 = USMCA Mexico / US; 4 = Vietnam or other 12.5% tier; 1 = China (~37.5%)</td></tr><tr><td>DFM answer for RF/Qi through shell and sealing</td><td class="num">10</td><td>5 = concrete tested proposal; 3 = plausible idea; 1 = no answer</td></tr><tr><td>UV-C LED proposal (named part; price per mW; two tiers)</td><td class="num">6</td><td>5 = named tier-1 part + data; 1 = unnamed</td></tr><tr><td>Quality system (ISO 9001; leak test; UV calibration; traceability CSV)</td><td class="num">10</td><td>5 = all in house; 3 = some subcontracted; 1 = none</td></tr><tr><td>Relevant experience (sealed battery / UV-C / waterproof consumer devices)</td><td class="num">8</td><td>5 = shipped similar product with references; 1 = none</td></tr><tr><td>EPA establishment registration (or willingness)</td><td class="num">4</td><td>5 = registered; 3 = will register; 1 = refuses</td></tr><tr><td>Certification support (reports supplied; lab relationships)</td><td class="num">5</td><td>5 = supplies UN38.3/62133/food-contact and runs lab coordination</td></tr><tr><td>Lead time PO to founder run</td><td class="num">6</td><td>5 = &lt;= 16 weeks; 3 = 16-24; 1 = &gt; 30</td></tr><tr><td>Capacity to 50k/month without major capex</td><td class="num">3</td><td>5 = yes; 3 = with known capex; 1 = no</td></tr><tr><td>Payment terms</td><td class="num">2</td><td>5 = 30/70 or better; 3 = 50/50; 1 = 100% upfront</td></tr></tbody>
+  </table></div>
+</section>
+
+<section class="nda" id="nda">
+  <h2><span class="code">09</span>NDA-lite</h2>
+  <p>Lumora is open source. The CAD, BOM, firmware, cost model and this RFQ are public. <b>We aren't asking you to sign an NDA, and this RFQ doesn't protect any design information.</b></p>
+  <p>The one thing we keep confidential is <b>your pricing</b>. Quotes, unit prices, tooling costs and terms stay private and aren't shared with other suppliers unless you agree in writing. We may publish anonymized, aggregated ranges (for example "molds quoted $18–30k") in the open cost model. Please don't send us trade secrets about your own process. If you need a mutual confidentiality agreement covering your pricing or process, send it and we'll review it.</p>
+</section>
+
+<footer>
+  Lumora (working name) · open-source hardware · Rev A, 2 Dec 2026 · Full package, CAD and the factory simulator are at github.com/wyldstalyn/lumora-hardware (folder <span class="dims">production/</span>). Prices are planning estimates from public listings, not quotes. Contact details are given in the email that sends this RFQ.
+</footer>
+</div>

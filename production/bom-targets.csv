@@ -1,0 +1,23 @@
+line,assembly,part,spec,qty_per_kit,candidate_sources,sim_price_usd_10k,target_price_usd_10k,target_price_usd_50k,notes
+1,Core,UV-C LED 275 nm 3535,"270-280 nm peak; optical power per LED TBD (5-40 mW); name brand + part no.",4,"ams OSRAM, Stanley Electric, Seoul Viosys, Nichia, Vishay, Violumas, Chinese UV-C makers",1.20,"1.20-3.50","1.00-3.00","Quote two tiers if possible; price per mW at 275 nm is the key metric"
+2,Core,BLE MCU,"nRF52805/52810/52832 or equivalent; pre-certified module preferred",1,"Nordic + module makers (Fanstel, Murata, others)",(in 2.20),"3.00-3.80","2.70-3.40","Bare SoC option ~1.2-1.8 but adds FCC cost"
+3,Core,LED driver + charger + LDO,"Constant-current UV driver; Li-ion charger; regulator",1,"TI, others",(in 2.20),0.60,0.50,
+4,Core,Li-ion cell + PCM,"~400 mAh, 3.7 V, protection circuit, UN38.3 + IEC 62133-2",1,"Grepow, PKCELL, Golden CEL, EEMB, Lishen",1.80,"1.80-2.50","1.60-2.20","Round/custom cell may be 2.50-3.50"
+5,Core,Qi receiver IC + coil + ferrite,"BPP Rx, coil sized to the Core face, ferrite shield",1,"TI, TDK, Würth, Chinese Qi IC makers",1.60,"1.80-2.20","1.60-2.00",Ferrite missing from sim
+6,Core,JGS1 quartz window,"~Ø20-22 x 1.0, 2-side polished, >=85% T at 275 nm",2,"Chinese JGS1 optics makers; Knight Optical; UniversityWafer",0.70,"0.60-1.00","0.50-0.80",Transmission curve required
+7,Core,Window seal / UV-stable adhesive,"Survives 275 nm; food contact",2,"Supplier to propose",—,0.15,0.12,Missing from sim
+8,Core,UV-C photodiode,"SiC or AlGaN, 250-290 nm response",1,"Supplier to propose",(in 1.10),"0.80-1.80","0.70-1.50",
+9,Core,Hall sensor + IMU + water-sense parts,"Low-power hall; 6-axis IMU",1,"TDK InvenSense, ST, Bosch, others",(in 1.10),"0.70-1.00","0.60-0.90",
+10,Core,Stainless shell halves,"316/316L deep-drawn, passivated, polished",1,"Shell supplier (deep-draw)",(in 2.20),"2.00-3.00","1.80-2.60",
+11,Core,RF/Qi-transparent face,"Glass/zirconia/PPSU — see spec open issue 1",1,"Supplier to propose",—,"0.80-1.50","0.70-1.20",Missing from sim
+12,Core,Shell seal / gasket,"Food-grade silicone",1,,(in 2.20),0.20,0.15,
+13,Core,PCBs (main + 2 face boards or rigid-flex),"FR-4 4-layer main; LED boards on MCPCB if needed",1,"CM",0.60,"0.60-1.80","0.50-1.50",Rigid-flex at top of range
+14,Core,Small parts (flex, connector, labels),,1,CM,—,0.50,0.40,Missing from sim
+15,Collar 63-400,Collar body,"UV-stabilized PP ~22 g, food contact",1,"Molder",0.38,0.40,0.36,
+16,Collar 63-400,Magnet 6x2 + neck gasket,"N42-N52 coated; food-grade silicone",1,"Molder / CM",0.32,0.30,0.27,
+17,Cage,Cage body,"UV-stabilized PP ~14 g, food contact",1,Molder,0.22,0.25,0.22,
+18,Cage,Weight insert,"Stainless 304/316 Ø30 x 4",1,"Stamping / CM",0.40,0.40,0.36,
+19,Kit,Retail box + insert + card,"Printed folding carton, pulp insert",1,"Packaging supplier",1.00,1.00,0.85,
+20,Dock (optional),Qi pad,"5 W BPP Tx module, USB-C, PC/ABS Ø80 x 8",0,"Supplier to propose",—,"3.50-5.00","3.00-4.20",Not in kit cost
+,,,,,,,,,
+,TOTAL materials per kit (excl. dock),,,,,18.02,"~21.5 (low) to ~37.6 (high)","~18.6 to ~32.3","Sim total = 18.02 incl. its 0.60 PCB line; target range sums the low/high ends of each line"
